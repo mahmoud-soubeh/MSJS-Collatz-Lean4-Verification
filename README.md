@@ -45,4 +45,4 @@ Direct verification of the conjecture to about `2^71` (Barina 2025) and the comp
 - `scripts/` : Python/C programs used in the paper (version 2.1).
 
 ## Citation
-Suobeh, M. S. J. (2026). *MSJS framework for the Collatz problem: Lean 4 formalization*. Zenodo. https://doi.org/10.5281/zenodo.25321687 (use the exact title of the Zenodo record).
+Suobeh, M. S. J. (2026). *Bridge Structure of Collatz Trajectories, version 2.1, with a 13-part Lean 4 formalization and measurements*. Zenodo. https://doi.org/10.5281/zenodo.25321687
