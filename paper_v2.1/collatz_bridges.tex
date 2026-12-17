@@ -1,0 +1,1536 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\B}{\mathcal{B}}
+\DeclareMathOperator{\vtwo}{v_2}
+\DeclareMathOperator{\ord}{ord}
+
+\title{Bridge Structure of Collatz Trajectories and the MSJS Framework:\\
+Entry Numbers, the $K$-Index, Decimal Digit Patterns, and\\
+What Finite Residue Information Cannot Prove}
+\author{Mahmoud Sabri Jaber Sobeh (Suobeh)\\
+\small Independent researcher, Amman, Jordan\\
+\small \texttt{mahsbh@yahoo.com}, \texttt{sbhmah8@gmail.com}\\
+\small ORCID: 0009-0008-9433-8446}
+\date{Version 2.1, 17 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This paper studies how trajectories of the Collatz map enter the set of powers of two (the
+\emph{backbone}). We prove that the only odd numbers whose image is a power of two are the
+\emph{bridges} $N_k=(4^k-1)/3$, so that every trajectory reaching $1$ passes through a bridge,
+and that a bridge needs exactly $2k+1$ steps. A conditional statement (the conjecture follows from a
+hypothesis about the numbers that are neither powers of two nor bridges) is formalised in Lean~4 with
+Mathlib. Computationally, for $2\le n<10^8$ about $93.8\%$ of the numbers enter the backbone through the
+bridge $N_2=5$; the same concentration on very few entry nodes is shown for the generalised maps $3n+d$.
+The paper also gives: an exact hierarchy of decimal digit tables ($15\cdot10^{L-1}$ patterns at level $L$);
+the units-digit map and a Markov model of it; an exact closed form for the odd-to-odd map, with the
+distribution of $\vtwo(3n+1)$ and a cycle criterion; the generalisation of bridges to the maps $mn+1$;
+the decomposition of the maps $3n+d$ into invariant classes; and the testing of a natural candidate for a
+descent function, with its limits. This version also collects, with their exact status, the structures of our earlier MSJS framework:
+the index $K$ and the one-line form of the map, worked examples, the decimal cylinder with its prime corridors and the units-digit loop,
+a restatement of the ten principles, and two clearly labelled conjectural directions (an analogy with the critical line of the zeta function,
+and a one-way-function conjecture). \textbf{The paper is an attempt that contributes to a path towards solving the Collatz conjecture; it does not claim a complete proof.} It states explicitly
+which natural-looking implications do not hold in general, or are not proved, and why.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Collatz conjecture, $3n+1$ problem, Syracuse map, entry numbers, bridges,
+residue classes, units digit, Markov chain, Lean 4.
+
+\tableofcontents
+
+\section{Introduction}
+
+\subsection{The problem}
+The Collatz map sends an even positive integer $n$ to $n/2$ and an odd positive integer $n$ to $3n+1$.
+The \emph{Collatz conjecture} states that, starting from any positive integer, repeated application of the
+map eventually reaches $1$ (after which the cycle $1\to4\to2\to1$ repeats). The conjecture is open. It
+has been verified by computer for all starting values below $2^{71}$ \cite{barina} (the bound $2^{71}$ concerns the starting value $n$; that every power of two $2^m$ reaches $1$, for every $m$, is a separate and proved fact), and Tao proved that
+almost all orbits attain almost bounded values in a precise logarithmic-density sense \cite{tao}; see
+\cite{lagarias85,lagarias10} for surveys. Bounds on the possible lengths of non-trivial cycles are given in \cite{sdw}.
+
+\subsection{What this paper does, and what it does not do}
+Our purpose is to describe, exactly and in elementary terms, three structures attached to the map:
+(i) the way trajectories can enter the powers of two; (ii) the decimal-digit structure of one step of the map
+and how far finitely many decimal digits determine a trajectory; (iii) the exact odd-to-odd formulation. For
+each statement the paper says whether it is \emph{proved}, \emph{verified by computation}, a
+\emph{heuristic or statistical model}, or \emph{open} (Table~\ref{tab:status}). \textbf{The paper is an attempt to contribute to a path towards solving the Collatz conjecture; it does not claim that the conjecture is proved
+or reduced to a finite computation.} In particular the paper
+explains why several arguments that look convincing (Section~\ref{sec:notproved}) do not, by themselves, settle it.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{0.60\textwidth}p{0.30\textwidth}}
+\toprule
+Statement & Status\\
+\midrule
+Entry theorem: only the bridges $N_k$ map to a power of two (Thm.~\ref{thm:entry}) & Proved; formalised in Lean\\
+A bridge reaches $1$ in exactly $2k+1$ steps (Prop.~\ref{prop:bridgesteps}) & Proved; formalised in Lean\\
+The conjecture follows from hypothesis $\mathrm H$ (Thm.~\ref{thm:conditional}) & Proved (conditional); Lean\\
+About $93.8\%$ of the numbers enter through the bridge $5$ (Sec.~\ref{sec:empirical}) & Verified by computation up to $10^8$; not explained\\
+Level-$L$ digit tables, units-digit map (Sec.~\ref{sec:digits}) & Proved; checked by computer\\
+Closed form, distribution of $v$, cycle criterion (Sec.~\ref{sec:syr}) & Proved\\
+Markov model of the units digit (Sec.~\ref{sec:markov}) & Statistical model (assumption A)\\
+Families $mn+1$, $3n+d$ (Sec.~\ref{sec:families}) & Proved (Props.), experiments (tables)\\
+Index $K$ and the one-line form of the map (Sec.~\ref{sec:K}) & Proved; checked by computer\\
+Decimal cylinder, prime corridors, the loop $5\to6\to3\to0\to5$ (Sec.~\ref{sec:cyl}) & Proved\\
+The ten principles, restated (Sec.~\ref{sec:principles}) & Proved, or restated as Hypothesis H\\
+Analogy with the critical line of $\zeta$; one-way-function conjecture (Sec.~\ref{sec:conj}) & \textbf{Conjectural}; no proof\\
+Every trajectory reaches $1$ & \textbf{Open}\\
+\bottomrule
+\end{tabular}
+\caption{Status of the statements of this paper.}
+\label{tab:status}
+\end{table}
+
+\paragraph{Relation to version 1.} This text is version~2 of the paper deposited on Zenodo as version~1 (DOI \href{https://doi.org/10.5281/zenodo.23605770}{10.5281/zenodo.23605770}; concept DOI \href{https://doi.org/10.5281/zenodo.23605769}{10.5281/zenodo.23605769}). It keeps the statuses of version~1 (the entry theorem and the conditional reduction are proved; Hypothesis~H and the Collatz conjecture are not proved) and adds the classification of entry bridges, the $K$-skeleton, the measurements of Section~\ref{sec:notproved} and the appendix of figures. Version~2.1 is deposited on Zenodo as a new version in the same record series as version~1; readers who want the earlier statement should consult version~1.
+
+\paragraph{Relation to earlier work.} The framework studied here, called MSJS (Modular Special Jump System), was developed by us in a sequence
+of earlier Zenodo records, of which the compendium \cite{prev} is the last. The earlier formulations expected that a finite table of digit patterns together with the
+inequality $2^D>3^R$ would be enough to show that every trajectory descends. The analysis below shows that these ingredients give exact local and average statements
+(Sections~\ref{sec:digits} and~\ref{sec:syr}). Descent along the whole trajectory has been verified by computation for every starting value that has been checked, namely all $n<2^{71}$ \cite{barina}; that it holds for every $n$ does not follow from these two ingredients alone, and the statement is isolated here as Hypothesis~H. The present paper is therefore the
+definitive statement of the framework: each assertion of the earlier records appears below either as a proved statement, as a statement checked by computation, in a corrected form
+(Section~\ref{sec:principles} and Section~\ref{sec:notproved}), or as an explicitly labelled conjecture (Section~\ref{sec:conj}). Where a statement differs from an earlier
+record, this paper prevails. It is archived as \cite{self}.
+
+\subsection{Organisation}
+Section~\ref{sec:defs} fixes the definitions. Section~\ref{sec:bridges} proves the entry theorem and the
+conditional reduction. Section~\ref{sec:empirical} reports the computation of entry bridges.
+Section~\ref{sec:digits} treats the decimal structure and its limits. Section~\ref{sec:syr} gives the exact
+odd-to-odd formulation. Section~\ref{sec:markov} gives the Markov model. Section~\ref{sec:families} treats
+the generalised maps. Section~\ref{sec:K} introduces the index $K$ and the one-line form of the map, Section~\ref{sec:examples} gives worked examples, Section~\ref{sec:cyl} the decimal
+cylinder, Section~\ref{sec:principles} restates the ten principles of the framework and Section~\ref{sec:conj} states two conjectural directions.
+Section~\ref{sec:notproved} explains what is not proved and tests a candidate
+descent function. Section~\ref{sec:conclusion} summarises. Appendix~\ref{sec:repro} lists the programs and the
+Lean file.
+
+\section{Definitions and notation}\label{sec:defs}
+
+Throughout, $\N=\{1,2,3,\dots\}$ and ``number'' means a positive integer unless said otherwise.
+
+\begin{definition}[Collatz map and trajectory]
+$T(n)=n/2$ if $n$ is even and $T(n)=3n+1$ if $n$ is odd. The \emph{trajectory} of $n$ is
+$n,T(n),T^2(n),\dots$; $n$ \emph{reaches $1$} if $T^k(n)=1$ for some $k\ge0$.
+\end{definition}
+
+\begin{definition}[Backbone, bridges]
+The \emph{backbone} is the set $\B=\{2^m:m\ge0\}$ of powers of two; every element of $\B$ reaches $1$
+(by halving). For $k\ge0$ the \emph{bridge numbers} are
+\[
+N_k=\frac{4^k-1}{3}:\qquad N_0=0,\ N_1=1,\ N_2=5,\ N_3=21,\ N_4=85,\ N_5=341,\ N_6=1365,\dots
+\]
+(bridges with $k\ge1$ are the odd numbers considered in the paper).
+\end{definition}
+
+\begin{definition}[$2$-adic valuation, odd-to-odd map]
+$\vtwo(x)$ is the exponent of the largest power of $2$ dividing $x$. For odd $n$ put
+$v(n)=\vtwo(3n+1)\ge1$ and $S(n)=(3n+1)/2^{v(n)}$, the next odd number on the trajectory. A
+\emph{block} is the passage $n\mapsto S(n)$ ($3n+1$ followed by $v(n)$ halvings). A block is a \emph{rise}
+if $v=1$ (then $S(n)=(3n+1)/2>n$) and a \emph{descent} if $v\ge2$ (then $S(n)<n$).
+\end{definition}
+
+\begin{definition}[Stopping time]
+$\sigma(n)$ is the least $k\ge1$ with $T^k(n)<n$ (if it exists).
+\end{definition}
+
+\begin{definition}[Decimal notation, level $L$]
+Write $n=\sum_{i\ge1}x_i10^{i-1}$ with digits $x_i\in\{0,\dots,9\}$; $x_1$ is the \emph{units digit}, $x_2$ the
+\emph{tens digit}. The \emph{residue at level $L$} is $n\bmod10^L$ (the last $L$ digits).
+\end{definition}
+
+\begin{definition}[Index $K$]
+Every odd number is $n=2K+1$ for a unique $K\ge0$; $K$ is its \emph{index}.
+\end{definition}
+
+\begin{definition}[Quality and quantity]
+For $L\ge1$ write $n=10^L M_L+S_L$ with $S_L=n\bmod10^L$ (the \emph{quality} or \emph{pattern} of $n$ at level $L$) and $M_L=\lfloor n/10^L\rfloor$ (the \emph{quantity},
+called ``fuel'' in the earlier records). The pattern $S_L$ is the last $L$ digits; the quantity is the number formed by the remaining digits.
+\end{definition}
+
+\begin{definition}[Hypothesis $\mathrm H$]
+Call $n>1$ \emph{outside the system} if it is neither a power of two nor a bridge $N_k$ with $k\ge1$.
+Hypothesis $\mathrm H$: \emph{every number outside the system reaches $1$.}
+\end{definition}
+
+\begin{remark}[Hypothesis H, restated]
+We state H as follows: every number either lies on the backbone, or is a bridge, or leads (directly or through numbers that lead) to the backbone or to a bridge; the bridge
+$5$ is the one through which most numbers enter. By the entry theorem below this is equivalent to the conjecture. It has been verified for every $n<2^{71}$ \cite{barina} and
+by the computations of this paper for all $n\le10^8$ and for samples much larger; for all $n$ it is not proved.
+\end{remark}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lp{0.62\textwidth}}
+\toprule
+Symbol & Meaning\\
+\midrule
+$T$ & the Collatz map\\
+$\B$, $N_k$ & backbone (powers of $2$); bridge numbers $(4^k-1)/3$\\
+$\vtwo(x)$, $v(n)$ & $2$-adic valuation; $v(n)=\vtwo(3n+1)$ for odd $n$ (number of halvings after a $3n+1$)\\
+$S(n)$ & next odd number: $S(n)=(3n+1)/2^{v(n)}$\\
+$D$, $R$ & number of halvings and of $3n+1$ steps along a stretch of trajectory ($D=V_j$, $R=j$ for $j$ blocks)\\
+$\sigma(n)$ & stopping time\\
+$x_1,x_2,\dots$ & decimal digits of $n$ ($x_1$ units, $x_2$ tens)\\
+$S_L$, $M_L$ & quality (last $L$ digits) and quantity (the rest) of $n$ at level $L$\\
+$K$, $F_1,F_2,F_3$ & index of an odd number, $n=2K+1$; $F_1=n$, $F_2=3n+1$, $F_3=F_2/2$ (Section~\ref{sec:K})\\
+$\mathrm H$ & Hypothesis H (every number outside the system reaches $1$)\\
+\bottomrule
+\end{tabular}
+\caption{Index of symbols (all are defined where first used; this table is for reference).}
+\end{table}
+
+\section{Bridges and the entry theorem}\label{sec:bridges}
+
+\begin{proposition}\label{prop:bridge}
+For all $k\ge0$: $3N_k+1=4^k=2^{2k}$ and $N_{k+1}=4N_k+1$. For $k\ge1$, $N_k$ is odd, hence
+$T(N_k)=2^{2k}\in\B$.
+\end{proposition}
+\begin{proof}
+$3N_k=4^k-1$ gives the first identity; $N_{k+1}=(4\cdot4^k-1)/3=4N_k+1$. By induction from $N_1=1$,
+$N_{k+1}=4N_k+1$ is odd.
+\end{proof}
+
+\begin{theorem}[Entry theorem]\label{thm:entry}
+Let $m,j\in\N$ with $3m+1=2^j$. Then $j=2k$ and $m=N_k$ for some $k\ge1$.
+\end{theorem}
+\begin{proof}
+Modulo $3$ one has $2^j\equiv(-1)^j$. Since $3m+1\equiv1\pmod3$, $j$ is even, $j=2k$. Then $m=(4^k-1)/3=N_k$.
+\end{proof}
+
+\begin{corollary}\label{cor:entry}
+Let $n$ be a number that is not a power of two and whose trajectory reaches $1$. Let $p$ be the first element
+of the trajectory lying in $\B$ and $q$ its predecessor. Then $q$ is odd and $q=N_k$ for some $k\ge1$.
+\end{corollary}
+\begin{proof}
+If $q$ were even, $p=q/2$ would give $q=2p\in\B$, contradicting the choice of $p$. So $q$ is odd and
+$3q+1=p=2^j$; apply Theorem~\ref{thm:entry}.
+\end{proof}
+
+\begin{proposition}\label{prop:bridgesteps}
+For $k\ge1$ the trajectory of $N_k$ reaches $1$ in exactly $2k+1$ steps: one step to $2^{2k}$, then $2k$
+halvings. In block language, $v(N_k)=2k$ and $S(N_k)=1$.
+\end{proposition}
+
+\begin{theorem}[Conditional reduction]\label{thm:conditional}
+If hypothesis $\mathrm H$ holds, then every positive integer reaches $1$.
+\end{theorem}
+\begin{proof}
+A power of two $2^m$ reaches $1$ in $m$ steps; a bridge $N_k$ ($k\ge1$) reaches $1$ by
+Proposition~\ref{prop:bridgesteps}; every other $n>1$ is outside the system and reaches $1$ by $\mathrm H$.
+\end{proof}
+The theorem is a restatement: $\mathrm H$ \emph{is} the Collatz conjecture for the numbers outside the
+system. Its value is that it isolates exactly what remains to be proved once powers of two and bridges are
+dealt with.
+
+\paragraph{Formalisation.} Theorem~\ref{thm:entry}, Propositions~\ref{prop:bridge} and~\ref{prop:bridgesteps},
+the statement that powers of two reach $1$, and Theorem~\ref{thm:conditional} are formalised in
+Lean~4 \cite{lean4} with Mathlib \cite{mathlib} (file \texttt{MSJS\_Collatz\_Merged.lean}, Appendix~\ref{sec:repro}).
+The same file also contains the step lemmas, the statement that a trajectory of a positive number stays positive,
+the fact that the repeated numbers $3,33,333,\dots$ are sent to $10,100,1000,\dots$, the level-$1$ table, and the
+trajectories of $27$, $42$, $124$ and $999$ (reaching $1$ in $111$, $8$, $108$ and $49$ steps).
+The file compiles in Lean~4 with Mathlib without errors or warnings (our installation; versions in Appendix~\ref{sec:repro}). The command \texttt{\#print axioms} reports only
+\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} (and no \texttt{sorryAx}) for the conditional
+reduction and for the repeated-threes statement; \texttt{propext} and \texttt{Quot.sound} for ``a trajectory stays
+positive''; and no axiom at all for the trajectory of $999$. The formal statement of $\mathrm H$ is the definition
+\texttt{SystemReachesOne}. A statement of the form ``every number reaches $1$'' is deliberately \emph{not} part of
+the file: an earlier version of our file contained one, resting on the claim that
+$(3n+1)/2<n$ for odd $n>1$, which does not hold; that file was withdrawn.
+
+\section{Computation of entry bridges}\label{sec:empirical}
+
+For every $n$ with $2\le n<10^6$ that is not a power of two, the trajectory was followed to its first power
+of two and the predecessor $q$ was recorded. All $999{,}979$ values of $q$ are bridges, as
+Corollary~\ref{cor:entry} predicts. Table~\ref{tab:entry} gives the distribution.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{rrrr}
+\toprule
+Bridge $N_k$ & $k$ & Count & Share\\
+\midrule
+5 & 2 & 937710 & 93.8\%\\
+341 & 5 & 37911 & 3.8\%\\
+85 & 4 & 23737 & 2.4\%\\
+21845 & 8 & 456 & 0.05\%\\
+5461 & 7 & 103 & 0.01\%\\
+349525 & 10 & 31 & $<0.01\%$\\
+21 & 3 & 16 & $<0.01\%$\\
+1365 & 6 & 10 & $<0.01\%$\\
+87381 & 9 & 4 & $<0.01\%$\\
+1398101 & 11 & 1 & $<0.01\%$\\
+\bottomrule
+\end{tabular}
+\caption{Entry bridge into the backbone, $2\le n<10^6$.}
+\label{tab:entry}
+\end{table}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrr}
+\toprule
+First entry into the backbone (powers of $2$) & Count & Share\\
+\midrule
+through bridge $5$ & 937{,}710 & 93.77\%\\
+through bridge $341$ & 37{,}911 & 3.79\%\\
+through bridge $85$ & 23{,}737 & 2.37\%\\
+through bridges $21845$, $5461$, $349525$, $21$, $1365$, $87381$, $1398101$ & 616 & 0.06\%\\
+the backbone itself ($n$ a power of $2$, $2\le n<10^6$) & 19 & ---\\
+\bottomrule
+\end{tabular}
+\caption{Classification of all $n$ with $2\le n<10^6$ by their gateway. Every number that is not a power of $2$ enters through a bridge; the powers of $2$ lie on the backbone from the start.}
+\label{tab:classify}
+\end{table}
+
+This is a distribution over the entry gateways of the numbers examined; it is an observation, not a proof that every
+number has a gateway.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Range of $n$ (non-powers of two) & Count & Entry via $5$\\
+\midrule
+$10$--$10^2$ & 87 & 94.25\%\\
+$10^2$--$10^3$ & 897 & 94.09\%\\
+$10^3$--$10^4$ & 8{,}996 & 94.13\%\\
+$10^4$--$10^5$ & 89{,}997 & 93.72\%\\
+$10^5$--$10^6$ & 899{,}997 & 93.78\%\\
+$10^6$--$10^7$ & 8{,}999{,}996 & 93.79\%\\
+$10^7$--$10^8$ & 89{,}999{,}997 & 93.77\%\\
+\bottomrule
+\end{tabular}
+\caption{Share of entries through the bridge $5$, by decade.}
+\label{tab:decades}
+\end{table}
+
+Random samples of $2\cdot10^5$ numbers each, with exactly $40$, $64$ and $100$ bits, gave $93.74\%$, $93.70\%$
+and $93.75\%$; all sampled trajectories reached a power of two.
+
+\begin{remark}[Observation, not explained]\label{rem:share}
+The share stays near $93.77\%$ over eight decades and up to $100$-bit samples; it does not decrease with the
+size of $n$. We have no proof of this nor of the limiting value. Because trajectories do not depend on
+the numeral base used to write $n$, the dominance of $5$ is not caused by the base being ten.
+\end{remark}
+
+\begin{remark}[Every bridge is an entry point]\label{rem:113}
+The bridge $5$ is the busiest entry point, but not the only one: the statement ``every number outside the system passes through the number $5$'' is narrower than needed. The number $113$ follows
+$113\to340\to170\to85\to256\to\dots\to1$ and reaches the bridge $85=N_4$, just as $84\to42\to21\to64$ reaches the bridge $21=N_3$; these numbers are inside the system in the sense of our picture (each leads to a bridge, and each bridge leads to the backbone). Even a multiple of ten, such as $170=10\cdot17$, reaches $85$ and not $5$. The correct form is ``every number reaches a bridge'' (Hypothesis~H); that $113$ avoids $5$ is formalised in Lean as \texttt{counterexample\_113\_avoids\_5} (a name kept from earlier versions). Among $2\le n<10^5$, $6240$ numbers do not pass through $5$
+(the first ones are $21,42,75,84,85,113,150,151,168,170$). Excluding recursively every number that reaches a
+bridge or the backbone makes the statement true, but only because the excluded set is the set of all numbers
+that reach $1$.
+\end{remark}
+
+\paragraph{Leaves of the tree.} If $3\mid N$, no odd $m$ satisfies $(3m+1)/2^v=N$, because $3m+1\equiv1\pmod3$
+while $2^vN\equiv0$; that is, a multiple of $3$ has no odd predecessor. The bridge $N_k$ is divisible by $3$ if
+and only if $3\mid k$ (since $4$ has order $3$ modulo $9$): $21,1365,87381,\dots$. Such bridges are never the entry
+node of any other number. This agrees with the computation for all odd $n<3\cdot10^6$: the bridges $21,1365,87381$
+occur as the last node before $1$ once each (for the start $n=N_k$ itself), while $5,85,341,5461,21845,349525,1398101$
+carry the rest; the share of $5$ there is $1{,}406{,}894/1{,}500{,}000=93.79\%$.
+
+\section{Decimal digits and the limits of finite residue information}\label{sec:digits}
+
+\subsection{Units digits of the bridges}
+
+\begin{proposition}\label{prop:unitsbridge}
+For $k\ge1$: $N_k\equiv1\pmod{10}$ if $k$ is odd and $N_k\equiv5\pmod{10}$ if $k$ is even. Equivalently
+$N_k\equiv1\pmod5$ for odd $k$ and $N_k\equiv0\pmod5$ for even $k$.
+\end{proposition}
+\begin{proof}
+$3N_k=4^k-1$. The units digit of $4^k$ is $4$ for odd $k$ and $6$ for even $k$, so $3N_k\equiv3$ (odd $k$) or $5$
+(even $k$) modulo $10$. Since $3\cdot7\equiv1\pmod{10}$, multiplying by $7$ gives $N_k\equiv21\equiv1$ or
+$N_k\equiv35\equiv5\pmod{10}$.
+\end{proof}
+(Checked numerically for $k\le39$.) These are properties of the bridges themselves; they say nothing about which
+numbers reach a given bridge.
+
+\subsection{The units-digit map}\label{sec:units}
+
+\begin{proposition}[Units-digit map]\label{prop:digitmap}
+Let $n=10a+d$, $d$ the units digit. The units digit of $T(n)$ is given by
+\begin{center}
+\begin{tabular}{cc|cc}
+\toprule
+$d$ & next units digit & $d$ & next units digit\\
+\midrule
+0 & 0 or 5 & 5 & 6\\
+1 & 4 & 6 & 3 or 8\\
+2 & 1 or 6 & 7 & 2\\
+3 & 0 & 8 & 4 or 9\\
+4 & 2 or 7 & 9 & 8\\
+\bottomrule
+\end{tabular}
+\end{center}
+For odd $d$ it is $(3d+1)\bmod10$, depending on $d$ alone. For even $d$ it is $d/2$ if the tens digit is even
+and $d/2+5$ if it is odd.
+\end{proposition}
+\begin{proof}
+Odd $n$: $3n+1\equiv3d+1\pmod{10}$, giving $1\to4$, $3\to0$, $5\to6$, $7\to2$, $9\to8$. Even $n$:
+$n/2=5a+d/2$, and $5a\equiv5\,(a\bmod2)\pmod{10}$.
+\end{proof}
+This table agrees with the true map for all $n<200{,}000$.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\textwidth]{fig_digit_graph.png}
+\caption{The units-digit map as a directed graph. Solid arrows: odd digits (one successor). Dashed arrows: even
+digits (two successors, chosen by the parity of the tens digit). The graph has no terminal vertex.}
+\label{fig:digitgraph}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\textwidth]{fig_digit_matrix.png}
+\caption{Empirical transition counts of the units digit under one Collatz step, $1\le n<200{,}000$. Odd digits send
+all $20{,}000$ numbers to one digit; even digits split them into two equal halves according to the parity of the
+tens digit. The figure confirms Proposition~\ref{prop:digitmap}; it says nothing about long-term behaviour.}
+\label{fig:digitmatrix}
+\end{figure}
+
+\paragraph{What the map does not give.} The map is a finite directed graph on $\{0,\dots,9\}$ in which every
+vertex has an outgoing edge. Hence (i) there is no terminal vertex: infinite walks exist, e.g.\ $4\to2\to6\to8\to4$,
+and the cycle $4\to2\to1\to4$ is a cycle of the graph, not an end point; (ii) the branch at each even digit is decided
+by a higher digit that level $1$ does not see; (iii) the graph contains cycles that \emph{rise}: for instance
+$1\to4\to7\to2\to1$ multiplies the size of a number by about $3\cdot\tfrac12\cdot3\cdot\tfrac12=\tfrac94>1$ per
+period, so the graph alone does not force descent. What interrupts such a run is the binary expansion of $n+1$
+(Proposition~\ref{prop:ascent} below). The same analysis can be done for $5n+1$ and $3n-1$ with different tables,
+and both have cycles other than the trivial one; the existence of a digit map is not specific to $3n+1$.
+
+\begingroup\renewcommand{\theproposition}{4a}
+\begin{proposition}[Units digits along a power of two]\label{prop:pow2digits}
+For $m\ge2$ one has $2^m \bmod 20\in\{4,8,16,12\}$, cyclically with period $4$ in $m$. Consequently the units digit of
+$2^m$ is determined by $m \bmod 4$, and the units-digit sequence of the trajectory $2^m,2^{m-1},\dots,2,1$ is the
+periodic sequence $\dots,6,8,4,2,6,8,4,2$ (read from the largest power downwards), ending with $2\to1$ at the very last
+step. In particular, along a power of two the units digit $2$ is followed by $1$ only for the number $2$ itself.
+\end{proposition}
+\begin{proof}
+$2\cdot4=8$, $2\cdot8=16$, $2\cdot16=32\equiv12$ and $2\cdot12=24\equiv4 \pmod{20}$, which gives the cycle. A power
+of two ending in the digit $2$ is therefore $\equiv12\pmod{20}$, so its tens digit is odd and, by
+Proposition~\ref{prop:digitmap}, the digit $2$ is followed by $6$. The only power of two ending in $2$ with an even tens
+digit is $2$ itself (tens digit $0$), which is followed by $1$.
+\end{proof}
+\endgroup\addtocounter{proposition}{-1}
+For example $2^{10000}$ ends in $6$ ($10000\equiv0\bmod4$) and its $10000$-step trajectory has units digits
+$6\to8\to4\to2\to6\to8\to4\to2\to6\to\cdots\to6\to8\to4\to2\to1$. The cycle $6\to8\to4\to2\to6$ is traversed again and again: the block $6\to8\to4\to2$ occurs $10000/4=2500$ times, the closing step $2\to6$ (which returns to the start of the cycle) occurs $2499$ times, and only the last block is not closed: it ends with $2\to1$, which leaves the cycle because the number $2$ is followed by $1$. In general, for $2^m$ with $m\equiv0\pmod 4$ the cycle is traversed $m/4$ times in this sense, and the exit $2\to1$ happens once, at the end. This is the one family for which the level-$1$ table determines the whole
+trajectory, because the tens-digit parity is known at every step. For a number outside the backbone this is no longer
+true.
+
+\subsection{Level-$L$ tables (the decimal hierarchy)}
+
+\begin{proposition}[Level-$L$ tables]\label{prop:level}
+Let $f=T$. For every $L\ge1$ the residue $f(n)\bmod10^L$ is a function of $n\bmod10^{L+1}$. With
+$r=n\bmod10^{L+1}$ and $r_0=r\bmod10^L$:
+\begin{itemize}[nosep]
+\item $n$ odd: $f(n)\equiv3r_0+1\pmod{10^L}$; the top digit plays no role. For $L=2$: $01\to04$, $11\to34$, $21\to64$,
+$31\to94$ (shift $+30$).
+\item $n$ even: the parity of the digit in position $L+1$ selects the half: the output lies in $[0,5\cdot10^{L-1})$ if it
+is even and in $[5\cdot10^{L-1},10^L)$ if odd (shift $+5\cdot10^{L-1}$). For $L=2$: $002\to01$, $102\to51$; for $L=1$:
+$0\to0$ or $5$.
+\end{itemize}
+The number of patterns (residue $\to$ output) is $5\cdot10^{L-1}$ for odd $n$ plus $10^L$ for even $n$, i.e.\
+$15\cdot10^{L-1}$: $15,150,1500,15000,\dots$ (checked by computer for $L=1,\dots,5$).
+\end{proposition}
+\begin{proof}
+For odd $n$, $3n+1\bmod10^L$ depends on $n\bmod10^L$. For even $n$, $n/2\bmod10^L$ depends on $n\bmod2\cdot10^L$;
+the parity of the digit in position $L+1$ is the parity of $\lfloor n/10^L\rfloor$, which decides the lower or upper half.
+\end{proof}
+The even-case rule is the identity $n/2=5n/10$: halving in base ten adds $5\cdot10^{L-1}$ at level $L$ whenever the
+digit above is odd. The even-case rule is the same for the variants $3n-1$ and $5n+1$; only the odd-case rule uses the
+multiplier $3$. A level-$L$ table gives one step with full information (it outputs $L$ digits but the next step needs
+$L+1$), so $k$ known decimal digits determine the next $k-1$ units digits (measured for $n<4\cdot10^5$:
+$k=2,3,4,5\mapsto1,2,3,4$).
+
+\paragraph{Horizon.} Counting steps by parity, the parities of $n,T(n),\dots,T^{L-1}(n)$ depend only on $n\bmod2^L$
+(classical; see \cite{terras,lagarias85}), and $10^L=2^L5^L$ carries only $L$ binary digits. A direct computation
+modulo $10^L$ found that level $L$ fixes exactly the first $L$ steps for $L=1,2,3,4$; for $L=5$ it fixes the first five
+steps and not the sixth. Following $n=27$, which takes $111$ steps, therefore requires level about $111$: no finite level
+determines the whole trajectory. Likewise the stopping time $\sigma$ is not a function of finitely many decimal digits:
+on a sample of $2000$ values per residue class, $\sigma$ is not constant on residue classes modulo $10^L$ for $L=2,3,4$
+(about $25\%$, $25\%$ and $19\%$ of classes show different values).
+
+\subsection{Phases of a trajectory}\label{sec:phases}
+List the odd numbers of a trajectory (without $1$) and apply the Collatz step to every element, phase by phase. The
+last element is the last bridge $N_k$ of the trajectory, and it reaches $1$ at phase $2k+2$: the last bridge $5$ needs
+$6$ phases, $21$ needs $8$, $85$ needs $10$, $341$ needs $12$ (Proposition~\ref{prop:bridgesteps}). So ``six phases'' is
+exactly the case where the trajectory enters through the bridge $5$ ($93.8\%$ of the numbers below $10^6$); for $n=113$
+ten phases are needed.
+
+\subsection{Unresolved residue classes}\label{sec:unresolved}
+The binary counterpart of the decimal hierarchy is the following. Use the shortcut map $T'(n)=n/2$ for even $n$ and
+$T'(n)=(3n+1)/2$ for odd $n$. The parities of $n,T'(n),\dots,T'^{k-1}(n)$ depend only on $n\bmod2^k$, and a residue class
+with $c$ odd steps among the first $j$ satisfies $T'^j(n)=(3^cn+b)/2^j$ for a constant $b$. If $3^c<2^j$ then $T'^j(n)<n$
+for every sufficiently large $n$ of the class; call the class \emph{resolved} at step $j$. Let $A(k)$ be the number of
+classes modulo $2^k$ that are not resolved at any step $j\le k$ (that is, $3^c>2^j$ for all $j\le k$). It is computed
+exactly by a dynamic programme over $(j,c)$ (program \texttt{stopping\_classes.py}).
+
+\begin{table}[h]
+\centering
+\begin{tabular}{rrr}
+\toprule
+$k$ & $A(k)$ & $A(k)/2^k$\\
+\midrule
+10 & 64 & $6.25\%$\\
+20 & 27\,328 & $2.61\%$\\
+40 & $6.4\cdot10^{9}$ & $0.58\%$\\
+100 & $3.0\cdot10^{26}$ & $0.024\%$\\
+200 & $4.9\cdot10^{54}$ & $3.1\cdot10^{-4}\%$\\
+400 & $3.0\cdot10^{114}$ & $1.2\cdot10^{-7}\%$\\
+\bottomrule
+\end{tabular}
+\caption{Unresolved residue classes modulo $2^k$.}
+\end{table}
+
+For $2\le n<2^{20}$ the observed proportion of numbers with $\sigma>k$ equals $A(k)/2^k$ exactly for $k\le20$ (for
+instance $0.026062$ at $k=20$), and is slightly below it for larger $k$ ($0.001795$ against $0.001922$ at $k=60$;
+$0.000190$ against $0.000239$ at $k=100$), as expected because small numbers resolve early. The longest stopping time
+in that range is $183$ shortcut steps.
+
+\begin{remark}[What this shows]
+The proportion $A(k)/2^k$ decreases geometrically; a large-deviation estimate (not proved here) suggests a rate near
+$e^{-0.035k}$, which agrees with the computed values. This is the content of the classical statement that almost all
+numbers have a finite stopping time~\cite{terras}. But the \emph{number} $A(k)$ of unresolved classes grows (numerically
+by a factor of about $1.9$ per level), and unresolved classes contain positive integers at every level, so no finite
+level of the hierarchy resolves all numbers. To prove the conjecture it would be necessary to show that every
+integer eventually leaves the unresolved classes, which is equivalent to the conjecture itself.
+\end{remark}
+
+
+\section{The index $K$ and the one-line form of the map}\label{sec:K}
+
+\begin{proposition}[Index skeleton]\label{prop:K}
+Let $n=2K+1$ be odd ($K\ge0$). Put $F_1(K)=n=2K+1$, $F_2(K)=3n+1=6K+4$ and $F_3(K)=F_2(K)/2=3K+2$. Then:
+\begin{enumerate}[label=(\alph*),nosep]
+\item $F_1,F_2,F_3$ are arithmetic progressions in $K$ with common differences $2$, $6$, $3$;
+\item $F_3(K)-F_1(K)=K+1$;
+\item if $K$ is odd, $F_3(K)$ is odd, $S(n)=F_3(K)$ and the next index is $K'=(3K+1)/2$; if $K$ is even, $F_3(K)=2^am$ with $a\ge1$ and $m$ odd, $S(n)=m$ and $K'=(m-1)/2$;
+\item $K=0$ is fixed ($n=1$, $F_2=4$, $F_3=2\to1$): this is the cycle $1\to4\to2\to1$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a), (b) are arithmetic. (c): $S(n)=(3n+1)/2^{v}=F_3/2^{v-1}$. If $K$ is odd then $3K+2$ is odd, so $v=1$ and $S(n)=F_3$; then $K'=(F_3-1)/2=(3K+1)/2$. If $K$ is even then
+$F_3$ is even, $v-1=a\ge1$ and $S(n)=m$. (d) is direct.
+\end{proof}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{rrrrrr}
+\toprule
+$K$ & $F_1=2K+1$ & $F_2=6K+4$ & $F_3=3K+2$ & $F_3-F_1$ & next $K'$\\
+\midrule
+0&1&4&2&1&0\\ 1&3&10&5&2&2\\ 2&5&16&8&3&0\\ 3&7&22&11&4&5\\ 4&9&28&14&5&3\\ 5&11&34&17&6&8\\ 6&13&40&20&7&2\\
+7&15&46&23&8&11\\ 8&17&52&26&9&6\\ 9&19&58&29&10&14\\ 10&21&64&32&11&0\\ 11&23&70&35&12&17\\ 12&25&76&38&13&9\\ 13&27&82&41&14&20\\
+\bottomrule
+\end{tabular}
+\caption{The index skeleton for $K=0,\dots,13$. For $K=1$: $3\to10\to5$, then $K'=(5-1)/2=2$ ($n=5$), $F_3=8$ is even and halving gives $1$, i.e. $K=0$.}
+\label{tab:K}
+\end{table}
+
+\begin{proposition}[One line]\label{prop:oneline}
+Let $\kappa(K)=K'$ be the map of Proposition~\ref{prop:K}(c). The Collatz conjecture holds if and only if every $K\ge0$ reaches $0$ under $\kappa$.
+\end{proposition}
+\begin{proof}
+The odd numbers on the trajectory of $n=2K+1$ are $n,S(n),S^2(n),\dots$, and $S^i(n)=2\kappa^i(K)+1$. The trajectory reaches $1$ if and only if some $S^i(n)=1$, that is some $\kappa^i(K)=0$.
+\end{proof}
+
+For $K=13$ ($n=27$) the orbit is $13,20,15,23,35,53,80,60,\dots$ and reaches $0$ after $41$ steps, which is the number of odd steps of the trajectory of $27$. For $K<2\cdot10^5$ the orbit reaches $0$ within
+$10^4$ steps in every case (\texttt{msjs\_checks.py}); this is consistent with, and far smaller than, the verification of \cite{barina}.
+
+\begin{remark}[Interpretation]
+We read every even number as a pause: after a $3n+1$ step the number is halved until it is odd again, and the halvings release the carry of the decimal digits. Seen this way
+the conjecture is a single line of odd numbers, indexed by $K$, and the number $v$ of halvings is the ``strength'' of each step (in our image, the force with which a piano key is struck).
+This is an interpretation, not a proof.
+\end{remark}
+
+\begin{remark}[What the skeleton cannot do]
+Proposition~\ref{prop:K} holds along every trajectory, including a hypothetical divergent one or a hypothetical second cycle. For the map $5n+1$ the same skeleton holds
+($F_2=10K+6$, $F_3=5K+3$, differences $2,10,5$), the next index of every $K$ is known, and still $13\to66\to33\to166\to83\to416\to208\to104\to52\to26\to13$ is a cycle (in indices, $6\to16\to41\to6$).
+Each multiplier $m$ gives a different model, with its own tables, bridges and cycles; we mention $5n+1$ only to show that the common $K$-skeleton does not by itself decide, not to compare the two maps. The specificity of $3n+1$ is visible at the half of the decimal system: $3\cdot5+1=16=2^4$, so $5$ is a bridge and $5\to16\to8\to4\to2\to1$, whereas for $5n+1$ the orbit of $13$ passes through $26$ and returns to $13$ without joining the backbone (entry numbers for $5n+1$ exist, for instance $3\to16$, but they do not absorb every orbit). The quantitative form of this specificity is the comparison of $3$ with $2$: $\log_23\approx1.585<2=\mathbb E[v]$ (Proposition~\ref{prop:vdist}), whereas $\log_25\approx2.32>2$.
+\end{remark}
+
+\section{Worked examples}\label{sec:examples}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{rrrrrl}
+\toprule
+$n$ & steps to $1$ & odd steps & even steps & maximum & units digits along the trajectory\\
+\midrule
+1024 & 10 & 0 & 10 & 1024 & 4\,2\,6\,8\,4\,2\,6\,8\,4\,2\,1\\
+53 & 11 & 2 & 9 & 160 & 3\,0\,0\,0\,0\,0\,5\,6\,8\,4\,2\,1\\
+113 & 12 & 2 & 10 & 340 & 3\,0\,0\,5\,6\,8\,4\,2\,6\,8\,4\,2\,1\\
+96 & 12 & 2 & 10 & 96 & 6\,8\,4\,2\,6\,3\,0\,5\,6\,8\,4\,2\,1\\
+35 & 13 & 3 & 10 & 160 & 5\,6\,3\,0\,0\,0\,0\,0\,5\,6\,8\,4\,2\,1\\
+15 & 17 & 5 & 12 & 160 & 5\,6\,3\,0\,5\,6\,3\,0\,0\,0\,0\,0\,5\,6\,8\,4\,2\,1\\
+27 & 111 & 41 & 70 & 9232 & (see below)\\
+\bottomrule
+\end{tabular}
+\caption{Trajectories. The digit string begins with the units digit of $n$ itself and ends with the final $1$.}
+\label{tab:examples}
+\end{table}
+
+\begin{itemize}[nosep]
+\item $1024=2^{10}$ is on the backbone: the digits repeat $4,2,6,8$ and the number reaches $1$ with no odd step. The same holds for $2^{10000}$ (Proposition~\ref{prop:pow2digits}).
+\item $53\to160\to80\to40\to20\to10\to5\to16\to\dots\to1$: the number reaches the bridge $5$. Likewise $3\to10\to5$.
+\item $113\to340\to170\to85\to256\to\dots\to1$ reaches the bridge $85=N_4$; and $84\to42\to21\to64$ reaches the bridge $21=N_3$. These numbers are in the system of our picture:
+each leads to a bridge, and the bridge leads to the backbone.
+\item $96=3\cdot2^5$ follows the digit pattern $6,8,4,2,6$ of a power of two for four halvings, then $6\to3$ (the odd number $3$) and $3\to10\to5\to16$.
+\item $15\to46\to23\to70\to35$ returns to the units digit $5$ at the larger number $35$ before descending ($35\to106\to53\to160\to\dots\to5$).
+\item The trajectory of $27$ has $111$ steps, $41$ odd and $70$ even, and satisfies $2^{70}>3^{41}$. It reaches $3077$ at step $76$ and its maximum $9232=3\cdot3077+1$ at step $77$. Every term of
+the trajectory of $27$ from $27$ to $3077$ reaches $3077$ and then $9232$, since it is a term of that trajectory; other numbers, such as $41$, $124$ and $1000$, join it later and share what follows.
+Not every number joins it: $28$ enters the backbone through the bridge $5$ and never visits $3077$.
+\end{itemize}
+
+
+\subsection*{Conventions and larger examples}
+Two counts are in use and must not be confused. The number of \emph{steps} of $n$ is the number of applications of $T$ needed to reach $1$; the number of \emph{terms} of the trajectory is steps$+1$, since the starting value is counted. Thus $27$ has $111$ steps and $112$ terms. Likewise the digit counts of our programs (for instance ``Total $=112$'' for $27$) count terms, whereas the transition counts (total $111$) count steps. Also, the programs' ``maximum'' is taken over the values produced by the steps, not over the starting value; for a power of two the starting value is the largest term, and the table below gives the maximum over all terms.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+$n$ & digits & steps & odd steps & even steps & terms & maximum term\\
+\midrule
+$27$ & 2 & 111 & 41 & 70 & 112 & $9232$\\
+$2^{100}$ & 31 & 100 & 0 & 100 & 101 & $2^{100}$\\
+$1234567891$ & 10 & 351 & 124 & 227 & 352 & $5\,555\,555\,512$\\
+$2^{1000}$ & 302 & 1000 & 0 & 1000 & 1001 & $2^{1000}$\\
+$10^{1000}$ & 1001 & 18178 & 5747 & 12431 & 18179 & $10^{1000}$\\
+\bottomrule
+\end{tabular}
+\caption{Further trajectories (computed by our programs and reproduced independently in \texttt{msjs\_checks.py}).}
+\label{tab:examples2}
+\end{table}
+For $10^{1000}$ the largest value produced by a step is $5\cdot10^{999}$, the number of halvings is $12431$ and of $3n+1$ steps $5747$, and $2^{12431}>3^{5747}$ with a wide margin ($12431$ against $5747\log_23\approx9109$). For $2^{100}$ and $2^{1000}$ the units digits are $6,8,4,2$ repeated, each $25$ (respectively $250$) times, the transition $2\to6$ occurs $24$ (respectively $249$) times and $2\to1$ once, at the end (Proposition~\ref{prop:pow2digits}).
+
+\paragraph{The transitions of $27$.} The $111$ steps of the trajectory of $27$ use the following digit transitions (units digit before $\to$ after, with the parity of the tens digit that decides the branch of an even digit):
+\begin{center}\small
+\begin{tabular}{lrlr}
+\toprule
+odd digit & count & even digit, tens digit parity & count\\
+\midrule
+$1\to4$ & 10 & $0\to0$ (even) & 7\\
+$3\to0$ & 8 & $0\to5$ (odd) & 8\\
+$5\to6$ & 8 & $2\to1$ (even) & 11\\
+$7\to2$ & 9 & $2\to6$ (odd) & 5\\
+$9\to8$ & 6 & $4\to2$ (even) & 7\\
+ & & $4\to7$ (odd) & 8\\
+ & & $6\to3$ (even) & 8\\
+ & & $6\to8$ (odd) & 5\\
+ & & $8\to4$ (even) & 5\\
+ & & $8\to9$ (odd) & 6\\
+\midrule
+total odd steps & 41 & total even steps & 70\\
+\bottomrule
+\end{tabular}
+\end{center}
+The totals $41$ and $70$ agree with the counts of the previous table. Figure~\ref{fig:flow} shows the corresponding flow of units digits, with the cycle $1\to4\to2\to1$ highlighted.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_flow_units.png}
+\caption{Level-1 flow of the units digit (figure produced by our program). Red: the cycle $1\to4\to2\to1$. Edge labels give the parity of the tens digit $X_2$ that selects the branch of an even digit.}
+\label{fig:flow}
+\end{figure}
+
+\paragraph{Pattern invariance, by example.} For $N=100M+27$ we have $3N+1=300M+82$, whose last two digits are $82$ for every $M$; our program confirms this for $M=0,\;1,\;10^7,\;999999999$ and for a $22$-digit number (Proposition on level-$L$ tables, applied with $L=2$). This is a verification of a theorem, not additional evidence.
+
+\paragraph{Backward trees.} Write the predecessors of $n$ as $2n$ always, and $(n-1)/3$ when this is an odd integer greater than $1$. The number of numbers at depth $1,\dots,8$ below the root is
+\begin{center}\small
+\begin{tabular}{rl}
+\toprule
+root & numbers at depth $1,\dots,8$\\
+\midrule
+$3$ & $1,1,1,1,1,1,1,1$\\
+$31$ & $1,1,2,2,4,4,6,6$\\
+$82$ & $2,2,3,3,4,5,7,8$\\
+$137$ & $1,2,2,3,4,6,7,10$\\
+\bottomrule
+\end{tabular}
+\end{center}
+(reproduced independently). These are observations about the backward tree; they do not show that every number lies in the tree of $1$, which is Hypothesis~H.
+
+\paragraph{The index $K$ on a long orbit.} For $n=1234567891$ the index is $K=(n-1)/2=617283945$, then $925925918$, $347222219$, \dots, and the orbit reaches $K=0$ after $124$ odd-to-odd transitions ($351$ steps in all), in accordance with Proposition~\ref{prop:K}.
+
+
+\section{The decimal cylinder, the prime corridors and the digit loop}\label{sec:cyl}
+
+\begin{definition}[Decimal cylinder]
+Place the integer $n$ at the point with angle $\theta(n)=2\pi x_1/10=\pi x_1/5$ (determined by the units digit, the pattern) and height $\lfloor n/10\rfloor$ (the quantity). The units digits
+$0,\dots,9$ then lie on a circle of circumference $10$, and the circle is a section of a cylinder whose height axis carries the quantity. The digit $5$ lies at $\theta=\pi$, opposite to the digit $0$.
+\end{definition}
+
+\begin{proposition}[Prime corridors]\label{prop:corridors}
+\begin{enumerate}[label=(\alph*),nosep]
+\item Every prime $p>5$ has units digit in $\{1,3,7,9\}$ (the four corridors).
+\item The reflection $d\mapsto10-d$ about the digit $5$ swaps $1\leftrightarrow9$ and $3\leftrightarrow7$. The distances to $5$ are $|5-3|=|7-5|=2$ and $|5-1|=|9-5|=4$; in angle, $2\pi/5$ and $4\pi/5$.
+\item Two integers with the same units digit differ by a multiple of $10$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) a units digit in $\{0,2,4,5,6,8\}$ makes $n$ divisible by $2$ or $5$. (b) and (c) are direct.
+\end{proof}
+
+\begin{proposition}[The step $3n+1$ on units digits]\label{prop:digit3}
+For an odd number with units digit $d$, the units digit of $3n+1$ is $4,0,6,2,8$ for $d=1,3,5,7,9$. In particular $d=3$ is the only digit that gives $0$ (since $3\cdot3+1=10$), so every number ending in $3$ goes to a number ending in $0$ ($3\to10$, $13\to40$, $23\to70$, $33\to100$, $43\to130$, $53\to160$) and
+$d=5$ always gives $6$ ($3\cdot5+1=16$). More generally, for $m$ prime to $10$ there is exactly one digit $d$ with $md+1\equiv0\pmod{10}$, namely $d\equiv-m^{-1}$: $d=3,7,1,9$ for $m=3,7,9,11$.
+Finally, writing $n=10M+d$ we have $3n+1=10\,(3M+\kappa(d))+r(d)$, where the \emph{carry into the tens} $\kappa(d)=\lfloor(3d+1)/10\rfloor$ and the new units digit $r(d)$ are
+\begin{center}\small\begin{tabular}{c|ccccc}
+$d$&1&3&5&7&9\\\hline $3d+1$&4&10&16&22&28\\ $\kappa(d)$&0&1&1&2&2\\ $r(d)$&4&0&6&2&8\end{tabular}\end{center}
+so the carry of one step lies in $\{0,1,2\}$, is $0$ for $d=1$, $1$ for $d=3,5$ and $2$ for $d=7,9$. Since $10(3M+\kappa)$ and $r(d)$ are even, $3n+1$ is even, and the units digit of $(3n+1)/2$ is $r(d)/2+5\,[(M+\kappa(d))\bmod2]$, that is, it is decided by $d$ and the parity of the tens digit.
+\end{proposition}
+\begin{proof}
+Direct computation. For the last statement, $m$ is invertible modulo $10$.
+\end{proof}
+
+\begin{proposition}[Half-base chain]\label{prop:halfbase}
+(a) For every even base $b$ and $j\ge0$, $b\cdot2^j=(b/2)\cdot2^{j+1}$; the doubling chain of $b$ is the doubling chain of $b/2$ (apart from $b/2$ itself).
+(b) If $m=N_k$ is a bridge, then $N_k\cdot2^i\to\dots\to N_k\to4^k\to\dots\to1$: $i$ halvings return to $N_k$ (odd), then $3N_k+1=4^k$.
+(c) Half of an even base $b$ is a bridge if and only if $b=2N_k=2(4^k-1)/3$, that is $b=2,10,42,170,682,2730,\dots$
+\end{proposition}
+\begin{proof}
+(a) is arithmetic. (b) $i$ halvings return $N_k$, which is odd, and $3N_k+1=4^k$. (c) is the definition of $N_k$.
+\end{proof}
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+chain & terms & joins the backbone\\
+\midrule
+backbone $2^j$ & $1,2,4,8,16,32,\dots$ & itself\\
+base $10$: $10\cdot2^j$ & $10,20,40,80,160,\dots$ & $\dots\to20\to10\to5\to16\to8\to4\to2\to1$\\
+base $170$: $170\cdot2^j$ & $170,340,680,\dots$ & $\dots\to340\to170\to85\to256\to\dots\to1$\\
+\bottomrule
+\end{tabular}
+\end{center}
+This makes precise the sentence ``half of the system is a bridge'': since $10/2=5$ is a bridge, the doubling chain of the base ten is the chain of the bridge $5$, and it joins the backbone at $16$ in one step. It is not specific to ten: it holds for every base $2N_k$ (ten is the smallest after $2$). We record it as an arithmetic observation; we do not conclude from it that the dominance of the bridge $5$ is caused by the decimal system.
+
+\begin{remark}[The loop $5\to6\to3\to0\to5$]
+Combining Proposition~\ref{prop:digit3} with the halving rule (Proposition~\ref{prop:digitmap}): $5\to6$; a number ending in $6$ halves to a number ending in $3$ or $8$ according to the parity of the tens digit; $3\to0$; a
+number ending in $0$ halves to $0$ or $5$ according to the parity of the tens digit. While the halved number still ends in $0$ the digit stays $0$ (the zero loop $0\to0\to0\to\cdots$); the run ends when a $5$ appears, as in $160\to80\to40\to20\to10\to5$ (digits $0,0,0,0,0,5$). The loop is the units-digit shadow of the passage through the bridge $5$:
+$35\to106\to53\to160\to80\to40\to20\to10\to5$. A loop of units digits is not a loop of numbers: $15\to46\to23\to70\to35$ has the same digits $5,6,3,0,5$ but ends at a larger number, and $125\to376\to188$ leaves
+the loop at $6\to8$. The units-digit path of a power of two is the cycle $6\to8\to4\to2\to6\to8\to\cdots$, repeated thousands of times for a large power (for $2^{10000}$, $2500$ blocks), and leaving the cycle only at the end by $2\to1$ (Proposition~\ref{prop:pow2digits}); a number $3\cdot2^j$ follows the same pattern until the odd factor $3$ remains (the example $96$ above).
+
+\emph{Comparison with the map $n+1$.} In the map that sends an odd $n$ to $n+1$ and then halves, $1$ goes to $2$ and back ($1\to2\to1$), whereas in Collatz $1\to4\to2\to1$, one step more. The number $5$ reaches $1$ in five steps under both maps: $5\to6\to3\to4\to2\to1$ for $n+1$ against $5\to16\to8\to4\to2\to1$ for Collatz, and the first units digit is $6$ in both cases. The difference is that $3$ goes to $4$ under $n+1$ but to $10$ and then $5$ under Collatz (Proposition~\ref{prop:digit3}: $3$ is the only digit giving units digit $0$); this is how the loop $6,3,0,5,6$ arises before the exit to $8,4,2,1$ (the trajectory of $6$ is $6\to3\to10\to5\to16\to8\to4\to2\to1$). The map $n+1$ is proved to descend ($(n+1)/2<n$ for every odd $n>1$), and we checked it for all $n<10^5$; it serves as a baseline that shows what the factor $3$ adds.
+\end{remark}
+
+\begin{remark}[Base ten]
+The corridors, the angles and Proposition~\ref{prop:digit3} depend on the base ten. The trajectories do not: the bridge $5$ goes to $16$ because $3\cdot5+1=2^4$, in every base. The bridge $5$ is also the half of the decimal base ($10/2=5$) and the midpoint of the digit circle (Proposition~\ref{prop:corridors}). We record this as an observation of notation: we do not claim that the dominance of the bridge $5$ is caused by the base ten, and whether the coincidence $5=10/2$ has a deeper meaning is left open (Section~\ref{sec:conj}). Not every arithmetic multiple $10k$ ($10,20,30,\dots$) reaches $5$: among the $10000$ of them up to $10^5$, $631$ avoid $5$ (the first are $150$ and $170$; for instance $170=10\cdot17\to85\to256$). The powers $10^j$ and the doubled multiples $10\cdot2^j$ ($10,20,40,80,\dots$) all reach $5$ in everything we checked ($10\cdot2^j$ for $j<200$, powers of ten up to $10^{1000}$). The role of the decimal system that is proved is to give exact tables of one step (Section~\ref{sec:digits}).
+\end{remark}
+
+\section{The odd-to-odd map}\label{sec:syr}
+
+Let $n_0$ be odd, $n_{i+1}=S(n_i)$, $v_i=v(n_i)$, $V_i=v_0+\dots+v_{i-1}$ ($V_0=0$). Each block has net factor
+$3/2^{v}$: one ascent ($3n+1$), then $v$ halvings.
+
+\begin{proposition}[Closed form]\label{prop:closed}
+For every $j\ge1$: $\displaystyle 2^{V_j}n_j=3^jn_0+\sum_{i=0}^{j-1}3^{\,j-1-i}2^{V_i}$.
+\end{proposition}
+\begin{proof}
+Induction on $j$. For $j=1$ it is $2^{v_0}n_1=3n_0+1$. If it holds for $j$, then
+$2^{V_{j+1}}n_{j+1}=2^{V_j}(3n_j+1)=3\bigl(3^jn_0+\sum_{i<j}3^{j-1-i}2^{V_i}\bigr)+2^{V_j}$, which is the formula for $j+1$.
+\end{proof}
+
+\begin{proposition}[Distribution of $v$]\label{prop:vdist}
+Among odd $n$, the set $\{v(n)\ge m\}$ is exactly one residue class modulo $2^m$ ($n\equiv-3^{-1}$), so its density
+among the odd numbers is $2^{-(m-1)}$ and $v=m$ has density $2^{-m}$. The mean of $v$ is $2$, and the mean of
+$\ln(S(n)/n)$ is $\ln3-2\ln2=\ln\tfrac34$.
+\end{proposition}
+\begin{proof}
+$2^m\mid3n+1$ iff $n\equiv-3^{-1}\pmod{2^m}$, an odd class. The mean is $\sum_{m\ge1}m2^{-m}=2$.
+\end{proof}
+
+\begin{proposition}[Cycle and descent criteria]\label{prop:cycle}
+(i) If $n_j=n_0$ with $j\ge1$ then $n_0(2^{V_j}-3^j)=\sum_{i<j}3^{j-1-i}2^{V_i}>0$; hence every cycle of $S$ has
+$V_j/j>\log_23\approx1.585$. The trivial cycle is $n_0=1$, $j=1$, $v=2$: $1\cdot(4-3)=1$, i.e.\ $1\to4\to2\to1$.
+(ii) $n_j<n_0$ if and only if $3^jn_0+\sum_{i<j}3^{j-1-i}2^{V_i}<2^{V_j}n_0$.
+(iii) For a bridge $N_k$: $j=1$, $v=2k$, $n_1=1$.
+\end{proposition}
+\begin{proof}
+(i), (ii): Proposition~\ref{prop:closed}. (iii): $3N_k+1=4^k$.
+\end{proof}
+
+\begin{proposition}[Long ascents]\label{prop:ascent}
+Let $n$ be odd, $k=\vtwo(n+1)\ge1$ and $n+1=2^ka$ with $a$ odd. Put $n_j=3^j2^{k-j}a-1$ ($0\le j\le k$). Then
+$n_0=n$, the first $k-1$ blocks from $n$ are rises with $n_{j+1}=(3n_j+1)/2=S(n_j)$ for $j\le k-2$, and the block at
+$n_{k-1}$ has $v\ge2$. In particular the number of consecutive rises from $n$ is exactly $\vtwo(n+1)-1$, and the
+$k$ odd numbers $n_0,\dots,n_{k-1}$ are consecutive on the trajectory.
+\end{proposition}
+\begin{proof}
+$n_j+1=3^j2^{k-j}a$. For $j\le k-2$ this is divisible by $4$, so $n_j\equiv3\pmod4$ and $3n_j+1\equiv2\pmod4$, i.e.\
+$v(n_j)=1$; then $(3n_j+1)/2=3^{j+1}2^{k-j-1}a-1=n_{j+1}$. For $j=k-1$: $3n_{k-1}+1=2(3^ka-1)$ and $3^ka$ is odd, so
+$3^ka-1$ is even and $v(n_{k-1})\ge2$.
+\end{proof}
+Consequently there is no constant bound on the length of an ascent: $n=2^k-1$ rises for $k-1$ consecutive blocks (for
+example $7\to11\to17\to26$ and $31\to47\to71\to107\to161\to242$). For $767$ one has $767+1=2^8\cdot3$, giving eight
+consecutive odd numbers $767,\dots,13121$. The longest run of consecutive trajectory elements whose units digits follow the
+period $1,4,7,2$ for $n\le10^7$ is $42$ steps, at $n=2^{21}-1=2{,}097{,}151$; the run ends exactly when the powers of $2$ in
+$n+1$ are used up. Examples of full block tables: $n=671$ has $33$ blocks ($18$ rises, $15$ descents, mean $v=1.879$); $n=77671$
+has $83$ blocks ($48$ rises, $35$ descents, mean $v=1.783$), a peak $1{,}570{,}824{,}736$ followed by one block with $v=5$.
+
+\paragraph{What is proved and what is not.} Propositions~\ref{prop:closed}--\ref{prop:ascent} are exact. They show that every
+trajectory is determined by the sequence $(v_i)$, that descent means $\sum v_i$ stays above about $1.585\,j$, and that on
+average $v=2$. They do not show that $\sum v_i$ exceeds this threshold along \emph{every} trajectory; that is the conjecture.
+
+\section{A statistical model of the units digit}\label{sec:markov}
+
+The units-digit graph of Proposition~\ref{prop:digitmap} becomes a Markov chain under an assumption about the hidden
+information.
+
+\paragraph{Assumption (A).} At every step the parity of the tens digit is equally likely to be even or odd, independently
+of the past. Then an even digit moves to each of its two successors with probability $\tfrac12$ and an odd digit to its single
+successor with probability $1$. This is a model, not a theorem: the tens digit of a real trajectory is determined, not random.
+
+Let $P$ be the $10\times10$ matrix with $P_{ab}$ the probability of going from digit $a$ to digit $b$. Its non-zero entries are
+\[
+\begin{array}{llll}
+0\to0,5\ (\tfrac12,\tfrac12) & 1\to4\ (1) & 2\to1,6\ (\tfrac12,\tfrac12) & 3\to0\ (1)\\
+4\to2,7\ (\tfrac12,\tfrac12) & 5\to6\ (1) & 6\to3,8\ (\tfrac12,\tfrac12) & 7\to2\ (1)\\
+8\to4,9\ (\tfrac12,\tfrac12) & 9\to8\ (1). & &
+\end{array}
+\]
+The graph is strongly connected with a loop at $0$, so the chain is irreducible and aperiodic.
+
+\begin{proposition}[Stationary distribution]\label{prop:stationary}
+The unique stationary distribution is $\pi_d=2/15$ for each even digit and $\pi_d=1/15$ for each odd digit. The stationary
+frequency of odd digits is $\tfrac13$ and that of even digits is $\tfrac23$.
+\end{proposition}
+\begin{proof}
+Check $\pi P=\pi$ column by column: each odd digit $b$ receives mass $\tfrac12\pi_a$ from one even digit $a$
+($\pi_5=\tfrac12\pi_0$, $\pi_1=\tfrac12\pi_2$, $\pi_3=\tfrac12\pi_6$, $\pi_7=\tfrac12\pi_4$, $\pi_9=\tfrac12\pi_8$, each
+$=\tfrac1{15}$), and each even digit receives the full mass of one odd digit plus half of one even digit, e.g.\
+$\pi_4=\pi_1+\tfrac12\pi_8=\tfrac2{15}$. The identity was also verified in exact rational arithmetic. Uniqueness follows from
+irreducibility.
+\end{proof}
+
+\begin{proposition}[Spectrum (numerical)]\label{prop:spectrum}
+The eigenvalues of $P$ are $1$, $-\tfrac12$, and eight complex eigenvalues $\approx\pm0.701\pm0.089\,i$ and
+$\pm0.089\pm0.701\,i$, all of modulus $1/\sqrt2$. The characteristic polynomial is
+$x^{10}-\tfrac12x^9-\tfrac12x^8-\tfrac7{16}x^6+\tfrac7{32}x^5+\tfrac7{32}x^4+\tfrac1{16}x^2-\tfrac1{32}x-\tfrac1{32}$.
+\end{proposition}
+This was computed numerically (the eight moduli agree with $1/\sqrt2$ to fifteen digits) and not proved symbolically. Its meaning:
+the distribution of the units digit approaches $\pi$ geometrically, the error being multiplied by about $0.707$ per step; the
+spectral gap is $1-1/\sqrt2\approx0.293$.
+
+\paragraph{Connection with the factor $3/4$.} Under (A) a step multiplies the size by about $3$ with probability $\tfrac13$ and by
+$\tfrac12$ with probability $\tfrac23$, so the expected change of $\ln n$ per step is
+$\tfrac13\ln3-\tfrac23\ln2=\tfrac13\ln\tfrac34\approx-0.0959<0$: a factor $3/4$ per three steps. This is the statistical argument of
+Proposition~\ref{prop:vdist}, obtained here from the stationary distribution.
+
+\paragraph{Empirical check.} Over all trajectories of $2\le n<10^6$ ($131{,}434{,}272$ steps) the observed fraction of odd steps was
+$0.33178$ (model: $0.33333$), and the digit frequencies are close to $\pi$:
+\begin{center}
+\small
+\begin{tabular}{crrrrrrrrrr}
+\toprule
+digit & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9\\
+\midrule
+model $\pi$ & .1333 & .0667 & .1333 & .0667 & .1333 & .0667 & .1333 & .0667 & .1333 & .0667\\
+observed & .1407 & .0652 & .1345 & .0679 & .1330 & .0694 & .1326 & .0681 & .1274 & .0612\\
+\bottomrule
+\end{tabular}
+\end{center}
+Deviations are below $0.008$ for every digit. Observed conditional frequencies for $n<300{,}000$: from $4$: $\to2$ $49.2\%$, $\to7$ $50.8\%$;
+from $2$: $\to6$ $46.0\%$, $\to1$ $54.0\%$; from $0$: $\to0$ $51.3\%$, $\to5$ $48.7\%$ (all near $50/50$).
+
+\paragraph{What the model does not give.} (i) Assumption (A) replaces the hidden tens digit by a random choice; that digit is exactly
+the information a deterministic trajectory carries. (ii) Agreement of frequencies describes averages over many steps and numbers; it
+does not show that every trajectory descends, and a divergent trajectory or a second cycle would be an atypical deviation, not
+something the model forbids. (iii) The spectral gap measures how fast the \emph{digit} distribution mixes, not how fast a trajectory
+approaches $1$. The model supports the heuristic reason for the descent; it is not a proof.
+
+\section{Generalised maps}\label{sec:families}
+
+\subsection{The maps $mn+1$}
+
+For odd $m$ the block map is $n\mapsto(mn+1)/2^v$ with $v=\vtwo(mn+1)$. As in Proposition~\ref{prop:vdist} the mean of $v$ is $2$, so the mean
+of $\ln(n'/n)$ is $\ln(m/4)$: a typical trajectory descends if $m<4$ and rises if $m>4$. For $m=1$ (the map $n\mapsto n+1$ followed by
+halving) descent is a theorem: $n'\le(n+1)/2<n$ for $n>1$, so every odd start reaches $1$. For $m=3$ the typical drift is $\ln\tfrac34<0$ but an
+individual block can rise and no theorem controls $\sum v_i$. Computation for all odd starts $3\le n\le20001$ (``escaped'' means a value above
+$10^{40}$ within $20000$ blocks, which is evidence, not a proof of divergence):
+\begin{center}
+\small
+\begin{tabular}{rrrrrrr}
+\toprule
+$m$ & $\log_2m$ & reaches $1$ & other cycle & escaped & mean $v$ & mean $\ln$ factor (theory)\\
+\midrule
+1 & 0.000 & 10000 & 0 & 0 & 1.936 & $-1.290$ ($-1.386$)\\
+3 & 1.585 & 10000 & 0 & 0 & 1.985 & $-0.273$ ($-0.288$)\\
+5 & 2.322 & 128 & 266 & 9606 & 2.002 & $+0.222$ ($+0.223$)\\
+7 & 2.807 & 17 & 0 & 9983 & 2.001 & $+0.559$ ($+0.560$)\\
+9 & 3.170 & 15 & 0 & 9985 & 1.999 & $+0.812$ ($+0.811$)\\
+\bottomrule
+\end{tabular}
+\end{center}
+For all odd starts $3\le n\le300001$: $m=3$ reaches $1$ in all $150000$ cases; $m=5$ reaches $1$ in $703$, falls into another cycle in $1477$ (cycles with minimum
+$13$ and $17$) and escapes in $147820$. The table separates the cases by the sign of $\ln(m/4)$; it explains why $3$ behaves like $1$ in practice
+and $5,7,9$ do not, but it is not a proof for $m=3$.
+
+\begin{proposition}[Bridges for every multiplier]\label{prop:mbridges}
+Let $m>1$ be odd and $o=\ord_m(2)$. The equation $mn+1=2^v$ has an odd solution iff $o\mid v$, and then $n=(2^{oj}-1)/m$ ($j\ge1$).
+\end{proposition}
+\begin{proof}
+$mn+1=2^v$ means $2^v\equiv1\pmod m$, i.e.\ $o\mid v$, and then $n=(2^v-1)/m$ is an integer; it is odd because $2^v-1$ and $m$ are odd.
+\end{proof}
+Examples: $m=3$: $1,5,21,85$; $m=5$: $3,51,819,13107$; $m=7$: $1,9,73,585$; $m=9$: $7,455,29127$; $m=11$: $93,95325$; $m=13$: $315,1290555$. Every
+family $mn+1$ therefore has an entry theorem of the same form.
+
+\subsection{The maps $3n+d$}
+
+For odd $d$ with $3\nmid d$ let $f_d(n)=(3n+d)/2^{\vtwo(3n+d)}$ on odd $n$.
+
+\begin{proposition}[Invariant classes]\label{prop:classes}
+$\gcd(f_d(n),d)=\gcd(n,d)$. Hence for each divisor $g\mid d$ the set $\{n:\gcd(n,d)=g\}$ is invariant, and on it $f_d(gn')=g\,f_{d/g}(n')$
+with $\gcd(n',d/g)=1$. In particular the multiples of $d$ are an exact scaled copy of the ordinary block map: $f_d(dn')=d\,f_1(n')$, with the cycle
+$\{d\}=d\cdot\{1\}$.
+\end{proposition}
+\begin{proof}
+$\gcd(3n+d,d)=\gcd(3n,d)=\gcd(n,d)$ since $3\nmid d$, and dividing by powers of $2$ does not change a gcd with the odd number $d$. Scaling follows from
+$3gn'+d=g(3n'+d/g)$.
+\end{proof}
+Consequently, if every orbit ends in a cycle, $f_d$ has at least $\tau(d)$ cycles (one per class, $\tau$ the number of divisors). The relevant count is that of
+\emph{primitive} cycles (all elements coprime to $d$).
+
+\paragraph{Experiments.} For $d>0$ odd, $3\nmid d$, $d\le301$ ($101$ values) and all odd starts $1\le n\le40001$, every orbit ended in a cycle; the number of
+cycles was at least $\tau(d)$ with no violation; the $20$ values with exactly two cycles ($d=7,19,31,41,\dots,293$) are all prime; $d=1$ has a single cycle because
+$\tau(1)=1$. The number of primitive cycles is $1$ for $30$ of the $101$ values (including $d=1,7,19,31,41,43,49,53,65,67,\dots$), $2$ for $26$, $3$ for $21$, and up to
+$19$: so $3n+1$ is not special in having one primitive cycle. For $d<0$ the orbits of positive starts leave the positive integers for every $d$ except $d=-1$. The counts are
+lower bounds (a cycle not reached from $n\le40001$ is not seen). Cycles found for the constants $|d|\le13$, $n\le20001$:
+\begin{center}
+\small
+\begin{tabular}{rl}
+\toprule
+$d$ & cycles reached (by minimum element)\\
+\midrule
+$1$ & only the cycle of $1$\\
+$-1$ & $1$, $5$, $17$\\
+$5$ & $1$, $5$, $19$, $23$, $187$, $347$\\
+$-5$ & $5$, $25$, $85$\\
+$7$ & $5$, $7$\\
+$-7$ & $7$, $35$, $119$\\
+$11$ & $11$, $13$ (and the cycle of $1$)\\
+$-11$ & $11$, $19$, $55$, $187$\\
+$13$ & $13$, $131$, $211$, $227$, $251$, $259$, $283$, $287$, $319$ (and the cycle of $1$)\\
+$-13$ & $13$, $65$, $221$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Entry nodes.} For $d\in\{1,7,19,31,41,43\}$ (each with exactly one primitive cycle $C$) every odd start $3\le n\le300001$ coprime to $d$ was
+followed, and the last node outside $C$ before entering $C$ was recorded:
+\begin{center}
+\small
+\begin{tabular}{rlrl}
+\toprule
+$d$ & primitive cycle $C$ & top entry node (share) & next entries\\
+\midrule
+1 & $\{1\}$ & $5$ ($93.74\%$) & $341$ ($3.81\%$), $85$ ($2.38\%$)\\
+7 & $\{5,11\}$ & $1$ ($80.55\%$) & $115$ ($15.71\%$), $211$ ($2.12\%$)\\
+19 & $\{5,7,17,31,35\}$ & $143$ ($76.79\%$) & $47$ ($15.66\%$), $175$ ($3.68\%$)\\
+31 & 12 elements, min $13$ & $25$ ($35.20\%$) & $1$ ($30.84\%$), $7$ ($19.44\%$)\\
+41 & 8 elements, min $1$ & $85$ ($69.85\%$) & $29$ ($20.65\%$), $221$ ($3.57\%$)\\
+43 & $\{1,7,23\}$ & $47$ ($95.28\%$) & $71$ ($3.40\%$), $1351$ ($0.42\%$)\\
+\bottomrule
+\end{tabular}
+\end{center}
+Concentration of the entries on very few nodes is therefore a general feature, but the share of the top node is not a universal constant ($35\%$ to $95\%$): the value
+$93.8\%$ belongs to $d=1$.
+
+
+\section{The ten principles of the framework, restated}\label{sec:principles}
+
+Our earlier records list ten principles. Each is restated below in the form that is proved here, with its status.
+
+\begin{table}[h]
+\centering\footnotesize
+\begin{tabular}{p{0.04\textwidth}p{0.14\textwidth}p{0.56\textwidth}p{0.17\textwidth}}
+\toprule
+\# & Principle & Statement in this paper & Status\\
+\midrule
+1 & Determinism & $T$ is a function: the trajectory of $n$ is determined by $n$. & Proved (trivial)\\
+2 & Separation & $n=10^LM_L+S_L$ uniquely (quality $S_L$, quantity $M_L$). & Proved\\
+3 & Autonomy & The next number depends only on the current number, not on the history. The level-$(L+j)$ pattern of $n$ determines the level-$L$ pattern of $T^j(n)$ (Prop.~\ref{prop:level}, iterated). & Proved\\
+4 & Pattern invariance & Replacing $n$ by $n+t\,10^L$ ($t$ an integer) changes $3n+1$ by $3t\,10^L$ and $n/2$ by $5t\,10^{L-1}$; the level-$L$ rules do not depend on $M_L$. & Proved\\
+5 & Mandatory entry & An odd number goes to the even number $3n+1$. & Proved\\
+6 & Forced exit & An even number goes to $n/2$; the residue of $n/2$ at level $L$ takes one of two values, differing by $5\cdot10^{L-1}$, according to the parity of the next digit. & Proved\\
+7 & Structural closure & There are $10^L$ patterns at level $L$ and the tables are closed. The pattern graph at level $3$ is strongly connected: it has no absorbing state (Section~\ref{sec:notproved}(g)). & Proved, with this caveat\\
+8 & Contraction & (i) every cycle satisfies $V_j/j>\log_23$ (Prop.~\ref{prop:cycle}); (ii) the mean of $v$ is $2>\log_23$ (Prop.~\ref{prop:vdist}); (iii) contraction along the whole trajectory to a bridge is Hypothesis H. Decrease at every step does not hold in general (e.g.\ $27\to9232$). & (i), (ii) proved; (iii) open\\
+9 & Universality & The tables and rules are the same for every $n$; they are finite and fixed. What differs from one number to another is the length of the trajectory, i.e.\ how many steps are needed to release the carry. & Proved (statement about the rules)\\
+10 & Unique attractor & Every trajectory that reaches the backbone does so through a bridge $N_k$ (Thm.~\ref{thm:entry}); $1\to4\to2\to1$ is the only cycle found, and none other exists for $n<2^{71}$ \cite{barina}. That all trajectories reach it is H. & Entry theorem proved; uniqueness open\\
+\bottomrule
+\end{tabular}
+\caption{The ten principles, restated.}
+\end{table}
+
+\section{Two conjectural directions}\label{sec:conj}
+
+This section contains no theorem. It records two ideas of ours, with what would be needed to make them statements.
+
+\subsection{An analogy with the critical line of the zeta function}
+The Riemann hypothesis asserts that every non-trivial zero $\rho$ of the zeta function has real part $1/2$; under it every term $x^\rho/\rho$ of the explicit formula for the Chebyshev function has size $x^{1/2}/|\rho|$.
+We observe that the number $1/2$ occurs in three places of the present framework: the ratio of a halving step, the midpoint $5=10/2$ of the decimal circle of circumference $10$ (Proposition~\ref{prop:corridors}), and the
+bridge $5$, through which most trajectories enter the backbone (Section~\ref{sec:empirical}); and he proposes to regard these as an analogy with $\mathrm{Re}(\rho)=1/2$.
+
+\medskip\noindent\textbf{Status.} No statement connecting trajectories of the Collatz map with the zeros of the zeta function is proved or even formulated precisely here. Two obstacles are stated openly. First, trajectories do not depend on the
+numeral base, while the circle of circumference $10$ does; an analogy resting on the digit $5$ would have to be shown to survive a change of base. Second, there is no map from the dynamics to the zeros. The analogy is recorded as the
+speculation of ours; it is not used anywhere in this paper.
+
+\subsection{A one-way-function conjecture}
+For $n\ge1$ and $L\ge1$ let $f_{n,L}(N)=\bigl(T^i(N)\bmod10^n\bigr)_{i=0,\dots,L}$, the sequence of patterns of the first $L+1$ numbers of the trajectory of $N$. It is computed in $L$ steps.
+The map loses information: for example $82\mapsto41$ and $182\mapsto91$ although $82\equiv182\pmod{100}$; the next pattern depends on the parity of the hundreds digit, which the pattern does not contain.
+
+We conjecture that, for suitable $n$ and $L$ and a suitable output, finding a number $N$ with a prescribed value of such a map is computationally hard, and in particular that it is a one-way function.
+
+\medskip\noindent\textbf{Status.} This is a conjecture. Loss of information is not computational hardness: reducing $N$ modulo $100$ also loses information and is trivially easy to invert in the sense of finding some preimage. In a computer
+experiment (\texttt{msjs\_checks.py}, $n=1$, $L=24$) the parities of the units-digit sequence determined $N$ modulo $2^{25}$ up to $512$ classes, and in each of the five classes tested a number reproducing the whole sequence was found, so with this output
+the map is not a plausible one-way function. A statement of the conjecture would have to fix the output. Note also that the existence of one-way functions would imply $\mathrm P\ne\mathrm{NP}$, which is open; no claim of NP-hardness is made.
+
+\section{What is not proved}\label{sec:notproved}
+
+\subsection{Arguments that do not prove the conjecture}
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{The $K$-skeleton.} For the index $K$ (Section~\ref{sec:defs}), $n=2K+1$ is sent by $T$ to $6K+4$ and then to $3K+2$, and the difference between the
+second image and $n$ is $K+1$. These identities are correct, and $K=0$ is a fixed point (the cycle $1\to4\to2\to1$), but they hold along any trajectory, including a
+hypothetical divergent one or a hypothetical second cycle. For $5n+1$ the same skeleton holds ($10K+6$, $5K+3$) and yet $13\to66\to33\to166\to83\to416\to208\to104\to52\to26\to13$ is a cycle.
+\item \textbf{``$\gcd(2,3)=1$, every odd number becomes even, halving may be repeated without bound.''} These hold equally for $3n-1$, with the cycle $5\to14\to7\to20\to10\to5$, and for
+$5n+1$. An argument that does not distinguish $3n+1$ from these variants cannot exclude a cycle.
+\item \textbf{The digit shifts $+5,+50,+500,\dots$ are regular at every level.} Correct (Proposition~\ref{prop:level}), but they describe one step on a residue class.
+\item \textbf{Local dominance of halving.} False: $27$ rises to $9232$ in $111$ steps, and $77671$ to $1{,}570{,}824{,}736$; halving dominates only on average.
+\item \textbf{Decrease of the quantity at every step.} A statement of the form $(3M+C)/2<M$, hence $M_{k+1}<M_k$ at every step, does not hold for any $M\ge1$ (for $M=1$ the left side is at least $1.5$): the trajectory of $27$ rises to $9232$, so the quantity cannot decrease at every step.
+The inequality $2^D>3^R$ holds for every cycle, not for every stretch of a trajectory, and it holds along a trajectory only on average.
+\item \textbf{Return to the same units digit.} The statement that after the first return to a units digit $d$ the number is smaller than at the start does not hold in general: $7\to22\to11\to34\to17$ returns to the digit $7$ at $17>7$, and
+$27$ returns to a units digit $7$ at $47$. Among $2\le n<10^5$ the number at the first return is larger than $n$ in $38{,}132$ of $99{,}408$ cases ($38.4\%$); for units digit $6$ in $4100$ of $9999$ ($41\%$).
+\item \textbf{The pattern graph has an absorbing attractor.} Consider the graph on the $1000$ patterns $S_3$, with the odd step $i\mapsto3i+1\pmod{1000}$ and the two successors $i/2$ and $i/2+500$ of an even pattern. It is strongly connected: from the pattern $1$ every one of the $1000$ patterns
+is reached, and the transition matrix with weights $1$ and $1/2$ has exactly one eigenvalue of modulus $1$ (the value $1$), the next largest modulus being $0.771$. There is no absorbing pattern, and in particular $1\to4\to2\to1$ at the pattern level leaves through $2\to501$.
+The attractor $1\to4\to2\to1$ comes from the quantity (the size), never from the pattern graph alone. Weighting each odd step by $\ln3$ and each halving by $-\ln2$, the maximal cycle mean of this graph is $\tfrac12\ln\tfrac32\approx0.2027>0$ at the levels $L=1,2,3$ (computed): the cycle $\dots99\to\dots98\to\dots99$ climbs by the factor $3/2$ every two steps. Pattern information at any level therefore permits an unbounded climb; what stops it is the quantity above the pattern. In particular no function of the form $\ln n+h(n\bmod10^L)$, with $h$ bounded, decreases at every step along every trajectory: for $n=2^k-1$ one has $T$-odd-step iterates $3^i2^{k-i}-1$, so $k$ consecutive odd-to-odd steps multiply the size by about $(3/2)^k$ while $h$ varies by a bounded amount.
+\item \textbf{Hardness by counting branches.} That inverting a pattern sequence needs $2^d$ branches, hence is NP-hard, does not follow: the parities of the sequence prune the branches (Section~\ref{sec:conj}), and counting branches is not a reduction.
+\item \textbf{Accumulated carry.} On a window with $a$ odd steps and $b$ halvings, $2^bn_j=3^an+c$ with $c$ depending only on the path of the patterns, not on the quantity above them (the carry of one step lies in $\{0,1,2\}$, Proposition~\ref{prop:digit3}). The window descends if and only if $n(2^b-3^a)>c$. Over windows of $L=1,2,3,4$ steps the maximum of $c/3^a$ over all patterns is $1/3,2/3,4/3,8/3$: it doubles with the length, because halvings amplify the earlier carry. The threshold $c/(2^b-3^a)$ is large exactly when $b/a$ is close to $\log_23$ (for $(a,b)=(306,485)$, $|2^b-3^a|\approx2^{475}$ while both are about $2^{485}$). Bounding it for all windows is the classical Diophantine obstruction (cf.\ \cite{sdw}); the tables of patterns do not remove it.
+\item \textbf{``Numbers at infinity'' and the mirror map.} An endless digit string (a $10$-adic integer such as $\dots999=-1$, or a rational $p/q$ with $q$ coprime to $10$) obeys the same units-digit, carry and shift rules at every level, because the map extends continuously to such numbers. It does not follow that its orbit reaches $1$: $-1\to-2\to-1$ and $5/7\to22/7\to11/7\to40/7\to20/7\to10/7\to5/7$ are cycles. Negative integers are the mirror problem: $T(-m)=-(m/2)$ for even $m$ and $-(3m-1)$ for odd $m$, that is, the map $3x-1$ on positive integers. It has three cycles, $\{1,2\}$, $\{5,14,7,20,10\}$ and one of length $18$ containing $17$, and among $1\le n<10^6$ the shares ending in them are $32.8\%$, $32.3\%$ and $34.9\%$. The fraction of odd steps is about $1/3$ for both maps (measured on $n<2\cdot10^5$: $0.3345$ for $3x+1$ and $0.3274$ for $3x-1$). Hence arguments that use only the local rules, the average drift or the finiteness of the digit string cannot single out the cycle $1$. Given the verification below $B=2^{71}$~\cite{barina}, the conjecture is equivalent to the statement that every orbit eventually enters $[1,B)$: an orbit that enters $[1,B)$ reaches $1$, and an orbit that never enters would diverge or lie in a cycle above $B$. This descent statement is the same for $3x+1$ and $3x-1$; the two problems differ only in their small cycles. Programs: \texttt{adic\_cycles.py}, \texttt{mirror\_3x\_minus\_1.py}.
+\item \textbf{Reachability statements.} ``Every $n$ reaches a bridge'', ``every $n$ reaches $5$ or a bridge'' and ``every $n>1$ has $\sigma(n)<\infty$'' are each equivalent to the conjecture.
+\end{enumerate}
+
+\begin{proposition}\label{prop:sigma}
+The Collatz conjecture holds if and only if $\sigma(n)<\infty$ for every $n>1$.
+\end{proposition}
+\begin{proof}
+If $\sigma$ is finite, strong induction on $n$ shows that $n$ reaches $1$. Conversely if $n>1$ reaches $1<n$ then $\sigma(n)<\infty$.
+\end{proof}
+The stopping time was introduced by Terras \cite{terras}. It was computed for all $2\le n\le10^7$: the maximum is $401$ (at $n=8{,}088{,}063$), and $\max\sigma/\log_2n$ stays
+between $9.9$ and $17.3$ on the decades $10^2,\dots,10^7$.
+
+\subsection{A candidate descent function and its limits}
+It is natural to try $V(n)=\log_2n+c\,\vtwo(n+1)$ (size plus the ``fuel'' $\vtwo(n+1)$ that permits ascents, Proposition~\ref{prop:ascent}) and to ask whether $V(T^{\sigma(n)}(n))<V(n)$ for all $n$.
+For $c=0$ this is true by definition of $\sigma$. For $c>0$ it does not hold for every $n$: on odd $n\le10^6$, with the image replaced by its odd part, the proportions of numbers for which it does not hold are
+$17.8\%,22.2\%,27.4\%,28.6\%,31.1\%$ for $c=0.5,1,\log_23,2,3$, the first such number being $9\to28\to14\to7$ ($V$ increases because $7=2^3-1$ has more fuel than $9$). The fuel
+$\vtwo(n+1)$ is therefore not exhausted along a trajectory; it is created anew whenever a number of the form $2^ja-1$ is met. A descent function, if one exists, must depend on the future of
+the trajectory and not only on size and the binary expansion of $n+1$.
+
+\subsection{An observed regularity: runs of rising segments (not proved)}
+Cut a trajectory into segments that end at the terms whose units digit is $0$, and call a segment \emph{rising} if the ratio of consecutive segment starts exceeds $1$. For all $2\le n<8\cdot10^6$ (computed) the longest run of consecutive rising segments, by binary length $k=\lfloor\log_2n\rfloor$, is
+\begin{center}\small\begin{tabular}{c|ccccccccccccccccccccc}
+$k$&1&2&3&4&5&6&7&8&9&10&11&12&13&14&15&16&17&18&19&20&21\\\hline
+run&1&1&2&2&3&3&4&4&5&5&6&6&7&7&8&8&9&10&11&11&11
+\end{tabular}\end{center}
+For $k\le17$ the run equals $\lceil k/2\rceil$, but this exact law is broken at $k=18$ (run $10$ against $9$). The run therefore grows slowly with $k$, roughly like $k/2+O(1)$ over the range checked. The largest factor of a single segment found is of order $5\cdot10^4$ (at $n=3219199$). We state this as an observation only: we have no proof that such runs are bounded in terms of $n$, and the data do not suggest a closed formula.
+
+\subsection{Growth of the backward tree (observed; not proved)}\label{sec:tree}
+Let $m$ be odd and not divisible by $3$. For $j\ge1$ with $j$ even if $m\equiv1$ and $j$ odd if $m\equiv2\pmod 3$, the number $c=(2^jm-1)/3$ is an odd integer with $S(c)=m$, where $S$ is the odd-to-odd map. Starting from $1$ and allowing only $j\le J_0$ we obtain a tree $T_{J_0}$ in which every node reaches $1$ by an explicit path. For the children $c_0,c_1,\dots$ of one parent (same parity of $j$) we have the identity
+$c_{t+1}=4c_t+1$, so the residues of siblings modulo $3$ run through $c_0,c_0+1,c_0+2,\dots$ cyclically (this is proved by one line of algebra).
+
+Let $N(x)$ be the number of nodes of $T_{J_0}$ not exceeding $x$ (paths were also capped at $x$, so the counts are lower bounds). Computation up to $10^{10}$ gave $N(x)\approx x^{\alpha}$ with the following exponents, compared with the root $\alpha_{J_0}$ of $\sum_{j=1}^{J_0}(3/2^j)^{\alpha}=3$, which is what one obtains if the residues of the nodes modulo $3$ are equidistributed:
+\begin{center}\begin{tabular}{c|ccccc}
+$J_0$ & 4 & 5 & 6 & 7 & 8\\\hline
+measured & 0.64--0.67 & 0.85--0.86 & 0.92--0.94 & 0.96--0.97 & 0.98--0.99\\
+$\alpha_{J_0}$ & 0.646 & 0.855 & 0.936 & 0.970 & 0.986
+\end{tabular}\end{center}
+For $J_0=5$, $6$ the residues of the nodes in the window $10^5$--$10^8$ are equidistributed modulo $3$ and modulo $9$ to four digits (frequencies $0.3332$--$0.3335$ and about $0.1111$). As $J_0\to\infty$ the equation gives $\alpha\to1$.
+
+\begin{remark}[Status]
+These are measurements and a heuristic. A first attempt to make them rigorous, allowing an adversary to choose the unknown top residue digit at every node and using information modulo $3^k$, gives only $\alpha\ge0.39$ for $J_0=5$ (no gain from $k=3$ to $k=4$) and $\alpha\ge0.71$ for $J_0=8$, $k=4$. This is far below the proved exponent about $0.84$ of Krasikov and Lagarias~\cite{kl}, so we claim no improvement of it. Even $\alpha=1$ would be a statement about density, not the conjecture itself. The programs are \texttt{backward\_tree.py}, \texttt{residue\_check.py} and \texttt{worst\_case\_modk.py}.
+\end{remark}
+
+\subsection{Measurements on the fuel ledger (observed; not proved)}\label{sec:fuel}
+Write $2^bn_t=3^an+c$ for the state after $a$ odd steps and $b$ halvings. The ``fuel'' of $n$ is $\log_2n$ bits; an odd step adds about $\log_23\approx1.585$ bits and a halving removes one. For $n=27$ there are $41$ odd steps and $70$ halvings, so the net burned is $70-41\log_23=5.017$ bits against $\log_227=4.755$; the difference $0.262$ is the effect of the $+1$ terms. We measured, for all $2\le n<10^8$ (programs \texttt{carry\_and\_runs.c/.py}, \texttt{fuel\_peak.c/.py}, \texttt{digit\_one\_levels.py}, \texttt{return\_to\_digit.py}):
+\begin{enumerate}
+\item \textbf{The carry term vanishes.} Let $q=c/(3^an)$ on the orbit up to its first term below $n$. Its maximum over all $n$ with $k$ bits is $0.09$ ($k=5$), $0.008$ ($k=9$), $0.0009$ ($k=13$), $10^{-4}$ ($k=17$) and $<10^{-4}$ afterwards. For large $n$ the descent is decided by the multiplicative part $3^a/2^b$.
+\item \textbf{Returns to units digit $1$.} Cut an orbit at the terms ending in $1$. Among the odd digits the digit $1$ has the smallest share of rising returns ($38.4\%$ against $51.1\%$, $40.4\%$, $50.6\%$, $68.5\%$ for $3,5,7,9$; mean $\log_2$ of the ratio $-1.23$) and the shortest runs of consecutive rising returns. The longest run is $4,6,8,10$ for $k=9$--$12$, $13$--$16$, $17$--$20$, $21$--$23$, then $11$ at $k=24$ and $13$ at $k=25$--$27$: it grows roughly like $k/2$, with no exact law (the apparent law broke at $k=24$).
+\item \textbf{Levels $\dots0001$.} The largest $L$ with $n_t\equiv1\pmod{10^L}$, $n_t>1$ on an orbit is $1,2,3,4,5$ for $59.8\%$, $35.5\%$, $2.6\%$, $0.18\%$, $0.01\%$ of $n<3\cdot10^5$ (first examples $7,39,667,6667,59259$). Such levels are met by chance and are lost at once: $1001\to3004\to1502\to751$. The digit pattern $6,8,4,2,1$ also occurs away from the backbone, e.g.\ $976\to488\to244\to122\to61$ in the orbit of $27$, which contains eleven transitions from a units digit $2$ to a units digit $1$ before reaching $1$.
+\item \textbf{Peak excess.} Let the excess be $\log_2(\max_tn_t)-\log_2n$. The largest excess for $k$-bit $n$ is between $0.7k$ and $1.0k$ bits for $10\le k\le27$ (at $k=23$: $n=6631675$, peak $60342610919632$, excess $23.1$ bits). A bound of the form $\max_tn_t\le n^{1+c}$ for all $n$ would exclude divergent orbits and leave only cycles; we do not have such a bound.
+\item \textbf{A heuristic for the exponent $2$ (a counting argument, not a proof).} Up to its peak the orbit of $n$ has $A$ odd steps and $B$ halvings and the excess is $A\log_23-B$ (up to a small error). The odd-to-odd halving counts are geometric ($P(v=j)=2^{-j}$), so a given pair $(A,B)$ has probability $\binom{B-1}{A-1}2^{-B}$, and among the $2^k$ numbers with $k$ bits we expect about $2^k\binom{B-1}{A-1}2^{-B}$ of them to follow it. With $p=A/B$ and the entropy $H(p)$ this is $\approx2^{k-B(1-H(p))}$, so one expects pairs with $B(1-H(p))\le k$, and the excess is then $B(p\log_23-1)$. Since $\max_p\,[H(p)+p\log_23]=\log_2(1+3)=2$, attained at $p=3/4$, we get $B(p\log_23-1)\le B(1-H(p))\le k$, with equality exactly at $p=3/4$. Thus the expected number of $n$ with excess $\ge(1+\varepsilon)\log_2n$ is summable over $k$, and the extremal profile has $B/A=4/3$ halvings per odd step, which is what the orbit of $27$ shows ($A=33$, $B=44$). This predicts $\max_tn_t\approx n^2$ up to lower-order factors, in line with the measured $0.7k$--$1.0k$ (the measured records fluctuate around the finite-$k$ prediction, and at $k=23$ exceed $k$). It also corrects a first guess: a single run of $k/2$ steps with one halving each gives an excess of only $0.585\cdot k/2\approx0.29k$, so the peaks are not produced by runs but by long stretches with average $4/3$ halvings per odd step. This argument excludes nothing for an individual $n$: a number with an exceptional profile can exist, and a probability of order $2^{-\varepsilon k}$ does not exclude it.
+\item \textbf{The climb in $K$-coordinates and the descent after the peak.} For an odd term $n=2K+1$ we have $F_1=2K+1=n$, $F_2=6K+4=3n+1$ and $F_3=3K+2=(3n+1)/2$, with $F_3-F_1=K+1$ (Section~\ref{sec:K}). The step has $v=1$ exactly when $F_3$ is odd, that is when $K$ is odd, and then $n'=F_3$ and the rise is $F_3-F_1=K+1=(n+1)/2$. The extremal profile of item~5 ($B/A=4/3$, geometric with $P(v=1)=3/4$) therefore means that about three quarters of the odd terms on the climb have $K$ odd. For the orbit of $27$ the first terms are $(n,K,F_1,F_3,F_3-F_1,v)=(27,13,27,41,14,1)$, $(41,20,41,62,21,2)$, $(31,15,31,47,16,1)$, $(47,23,47,71,24,1)$, $(71,35,71,107,36,1)$, $(107,53,107,161,54,1)$, and $22$ of its $33$ odd steps up to the peak $9232$ have $v=1$ ($0.667$); for the record numbers $703$, $6631675$, $80049391$, $38595583$, $19638399$ the shares are $0.686$, $0.750$, $0.767$, $0.735$, $0.679$ (program \texttt{k\_profile.py}). After the peak the orbit goes down: for all $n<3\cdot10^7$ whose peak excess is at least $3$ bits, the mean descent rate from the peak to the first term below $n$ is $0.516$ bits per step for $k\ge13$, stable in $k$; but the \emph{smallest} rate decreases with $k$ ($0.058$ at $k=15$, $0.040$ at $k=20$, $0.032$ at $k=25$, roughly $0.8/k$) and the longest descent grows ($91$, $183$, $379$ steps). We therefore see no uniform restoring drift after a peak, only a stable average (program \texttt{descent\_after\_peak.c}).
+\item \textbf{Rising runs and the total fuel (observed; not proved).} Cut the odd-to-odd orbit into cycles: $r$ consecutive steps with $v_2=1$ followed by one step with $v_2\ge2$ (by Section~\ref{sec:skeleton} the first run from an odd $n$ has $r=v_2(n+1)-1$). For $20\,000$ random odd $n\in[10^5,10^6)$ (fixed seed) the shares of $r=0,1,2,3$ are $0.518,0.214,0.136,0.073$ against $2^{-(r+1)}=0.5,0.25,0.125,0.0625$, and the shares of $v_2=2,3,4,5$ at the end of a cycle are $0.480,0.248,0.168,0.059$ against $0.5,0.25,0.125,0.0625$. The exact fuel $F=B-A\log_23$ ($B$ halvings, $A$ odd steps) has mean $19.08$ bits (mean $\log_2n=18.86$). Estimating $F$ from the run lengths and their number alone (counting each closing step as $v_2=3$, its mean) leaves an error of mean $-0.38$ and standard deviation $5.97$ bits, close to $\sqrt{2c}=6.84$ with $c=23.4$ cycles per orbit; the correlation between $F$ and the estimate is $0.166$. So the total fuel is not determined by the rising runs: it depends on the closing steps, whose fluctuations add up like a random walk of standard deviation about $6$ bits against a required fuel of about $19$ bits. This is a measurement, not a bound. Program: \texttt{run\_lengths\_fuel.py}.
+\end{enumerate}
+\subsection{Peaks and their basins (observed; the apex condition is proved)}\label{sec:peaks}
+Let $P(n)=\max_tn_t$ be the largest value on the orbit of $n$. Then $P(n)=\max(n,P(T(n)))$, so all numbers whose orbits pass through the same term share the same future peak. For $n=27$ (full path of $111$ steps in the spreadsheet \texttt{Collatz\_27\_full\_path.xlsx}) the first $78$ terms, steps $0$ to $77$, all have future peak $9232$, after which it falls ($4616,2308,1732,\dots$). The path has $16$ successive records ($27,82,124,142,214,322,484,700,790,1186,1780,2158,3238,4858,7288,9232$). It climbs in $77$ steps ($33$ odd steps, $44$ halvings) and descends in $34$ steps ($8$ odd steps, $26$ halvings).
+\begin{enumerate}
+\item \textbf{The apex condition (proved).} If $M=3a+1$ with $a$ odd is the peak of an orbit, then $v_2(M)\ge2$, that is $K$ is even for $a=2K+1$. Indeed, if $v_2(M)=1$ then $b=M/2$ is odd and the next term $3b+1>M$. For $27$: $a=3077$, $K=1538$, $M=9232=2^4\cdot577$. Among the distinct peaks of $2\le n<10^6$ none has $v_2=1$; the counts for $v_2=2,3,4,5$ are $62382$, $62311$, $37756$, $20558$.
+\item \textbf{Basins.} The basin of a peak $M$ is the set of $n$ with $P(n)=M$. For $2\le n<10^6$ there are $300223$ distinct peaks. The largest basins are $M=1276936$ ($3483$ numbers), $6810136$ ($2290$), $250504$ ($1759$), $8153620$ ($1597$) and $9232$ ($1579$, including $27,31,41,\dots$). The number of peaks with basin size at least $s$ is $300223,127124,24646,2616,324,22,7$ for $s=1,2,8,32,128,512,1024$: a heavy tail, roughly a power law with exponent $1.3$--$1.6$ in the middle range. For $143290$ numbers (about $14.3\%$) the peak is $n$ itself. The number of $n\le X$ with $P(n)\le X$ is the size of the backward tree capped at $X$ counted in Section~\ref{sec:tree} (up to the difference between odd terms and the values $3a+1$).
+\item \textbf{Two phases.} Cut the orbit at its peak. Over random samples the ratio of halvings to odd steps is $1.35$, $1.23$, $1.24$ before the peak and $2.29$, $2.13$, $2.08$ after it, for $n$ in $[10^3,10^4)$, $[10^5,10^6)$, $[10^8,10^9)$; the mean numbers of steps are about $21,12,13$ before and $67,121,193$ after. Since the peak is chosen as the end of the climb, a difference between the phases is expected; after the peak the ratio is close to the average $2$ of a typical orbit, so we see no hidden bias there. Measured for all $2\le n<10^8$, the number of steps after the maximum divided by $\log_2$ of the maximum has mean about $6.2$ for $k\ge20$ and a maximum that keeps growing slowly ($12.8$, $16.5$, $19.3$, $22.0$ at $k=15,20,25,27$); we see no bound (program \texttt{after\_max.c}).
+\item \textbf{The numbers $(10^k-1)/3$.} For $n=(10^k-1)/3=33\dots3$ we have $3n+1=10^k=2^k5^k$, so after $k$ halvings the orbit reaches $5^k$, which is a multiple-of-$5$ analogue of a bridge in base ten, and its peak is $10^k$. For $k=12$: $333333333333\to10^{12}\to\dots\to244140625=5^{12}$, with $147$ steps in total, maximum $10^{12}$, and it enters the backbone through the bridge $5$ like most numbers. Here $K$ is even and $v=k$, as item~1 requires.
+\end{enumerate}
+These are observations about the structure of orbits; they give no bound on the peak and do not prove that every orbit has a peak (which is equivalent to the absence of divergent orbits).
+
+\subsection{The $K$-skeleton of the odd numbers (an equivalent description)}\label{sec:skeleton}
+Write an odd number as $n=2K+1$, so $F_1=2K+1$, $F_2=6K+4$, $F_3=3K+2$. Here $F_3$ has the same parity as $K$, exactly: $K$ even gives $F_3$ even, $K$ odd gives $F_3$ odd (checked on $0\le K<2\cdot10^5$: $10^5$ cases each). If $K$ is odd the new odd number is $F_3$ itself. If $K$ is even we divide by $2$, the only divisor, until the first odd number appears, and read off its new index $K'$; then the same three expressions apply to $K'$. The number of extra halvings after $F_3$ is $0,1,2,3,\dots$ with shares $1/2,1/4,1/8,1/16,\dots$ (measured: $0.5,0.25,0.125,0.0625$). In indices the first values are $0\to0$, $1\to2$, $2\to0$, $3\to5$, $4\to3$, $5\to8$, $6\to2$, $7\to11$, $8\to6$, $9\to14$, $10\to0$. The odd skeleton of $27$ is $K=13,20,15,23,35,53,80,\dots,30,11,17,26,2,0$ ($42$ odd numbers); the bridges $1,5,21,85,341,1365$ are the indices $K=0,2,10,42,170,682$, and for $1\le K<10^5$ the last odd number before $1$ is $5$ in $93678$ cases, $341$ in $3842$ and $85$ in $2412$. This is a reformulation of the odd-to-odd map of Section~\ref{sec:syr}; it displays the structure but does not prove that every index reaches $K=0$. Program: \texttt{k\_skeleton.py}.
+
+
+\paragraph{The identity $3n+1=n+1+2n$ and the shift $m=n+1$.} For odd $n$ we have $3n+1=n+1+2n$, hence after the step $3n+1$ and one halving the new number is $n+\frac{n+1}{2}$ (in $K$-form, $F_3=F_1+(K+1)$). Adding $1$: $\frac{3n+1}{2}+1=\frac{3(n+1)}{2}$, so for $m=n+1$ the step is exactly $m\mapsto 3m/2$. Consequently (proved, and checked for all odd $n<2\cdot10^5$) the number of consecutive steps with $v_2=1$ starting at an odd $n$ is $r=v_2(n+1)-1$, and after them the value is $3^r(n+1)/2^r-1$; the next step has $v_2\ge2$. This is the classical description of the rising run of the shortcut map in terms of $v_2(n+1)$ (it is also the source of the test $V(n)=\log_2n+c\,v_2(n+1)$ of Section~\ref{sec:notproved}); we do not claim it is new. It explains the family $n=2^m-1$ used in Section~\ref{sec:lastbits}, and it shows that the rise of one odd step is exactly $(n+1)/2$, whereas the fall is carried only by the later halvings. It does not show that the halvings compensate the rises on every trajectory.
+
+\subsection{The only divisor in binary (observed; not proved)}\label{sec:binary}
+In base $2$ the only divisor is $10_2=2$, and dividing by it deletes one trailing zero. Moreover $3n+1=n+2n+1$ adds the number to itself shifted by one place. The number of trailing zeros of $3n+1$ is fixed by the last bits of $n$: if $n$ ends in $11_2$ then exactly one zero ($K$ odd), if it ends in $01_2$ then two or more, with $v_2=2,3,4,\dots$ in the proportions $1/2,1/4,1/8,\dots$. Let $L(n)$ be the number of binary digits. On the $6\,273\,252$ odd steps of all odd $n<3\cdot10^5$ the length $L$ does not decrease in $63\%$ of the steps (it is unchanged in $2\,099\,884$ and grows by one in $1\,856\,447$), and the longest run of consecutive steps without a decrease is $26$. Let $t(n)$ be the number of trailing ones of the odd $n$. For $t=1$ the length decreases in $74\%$ of the steps (mean change $-1.37$); for $t\ge2$ it never decreases (mean change $+0.56$ to $+0.76$; here $n'=(3n+1)/2>n$). The quantities $L$, $L+c\cdot\mathrm{popcount}$ and $L\pm c\cdot t$ ($c\in\{\pm1,\pm\frac12,\pm\frac14\}$) are non-decreasing in $44\%$--$63\%$ of the steps, so none of them is a descent function. On average $L$ does decrease (a step by $3$ adds about $1.58$ digits, the halvings remove about $2$), which is the fuel ledger of Section~\ref{sec:fuel}. Programs: \texttt{binary\_divisor.py}, \texttt{binary\_trailing\_ones.py}.
+
+\subsection{Why the last bits alone cannot give a descent function (proved for this family)}\label{sec:lastbits}
+\begin{proposition}
+Let $g:\mathbb N\to\mathbb R$ be any function. There is no $g$ such that $\Phi(n)=\log_2 n+g(t(n))$ strictly decreases at every odd-to-odd step. The same holds for $\log_2 n+f(n \bmod 2^r)$ with $f$ bounded, for every fixed $r$.
+\end{proposition}
+\begin{proof}
+(a) Let $n=2^m-1$. The next $m-1$ odd-to-odd steps are $n\mapsto(3n+1)/2$ with $v_2=1$, and $t$ drops by $1$ at each step; each step raises $\log_2$ by $\log_2(3/2)\approx0.585$. For $\Phi$ to decrease we need $g(t)-g(t-1)>0.585$ for every $t\ge2$, so $g(T)\ge 0.585\,T-C$. (b) For odd $T$ let $n=(4(2^T-1)-1)/3$, an odd integer with $t(n)=1$. Then $3n+1=4(2^T-1)$, so the step has $v_2=2$ and leads to $n'=2^T-1$ with $t(n')=T$. Here $\log_2(n'/n)\to\log_2(3/4)\approx-0.415$, so $\Phi(n')-\Phi(n)\approx-0.415+g(T)-g(1)\ge0.585\,T-C'-0.415$, which is positive for large $T$. Contradiction. For bounded $f$ on residues mod $2^r$, part (a) alone gives a contradiction, since the run of $m-1$ rises has total change $0.585(m-1)$ minus a bounded quantity. The cases were also checked numerically ($m=6,10,20$ and $T=5,9,21,41$; \texttt{local\_potential\_obstruction.py}).
+\end{proof}
+This closes one family only. A descent function must use information from the whole number, not only from its last digits; a function such as ``the number of steps still to be taken'' does decrease but is equivalent to the conjecture itself. Whether a simple function of the whole bit pattern exists is open here.
+
+
+
+\subsection{Where the orbit lives: residues modulo $6$ (proved)}\label{sec:mod6}
+For an odd $n=2K+1$ the number $3n+1=F_2=6K+4$ runs through $4,10,16,22,\dots$, i.e.\ all integers $\equiv4\pmod 6$; and $F_3=3K+2$ with $K$ even runs through $2,8,14,20,\dots$, i.e.\ all integers $\equiv2\pmod 6$ (steps of $6$ in both). Hence every even integer not divisible by $3$ appears right after an odd step, and an even multiple of $3$ never does. More generally, after the first odd step an orbit contains no multiple of $3$: $3n+1\equiv1\pmod 3$ and halving multiplies the residue mod $3$ by $2$, which never gives $0$ (checked for all $n\le10^5$). This restricts where the orbit lives; it does not decide whether it descends. It is also the reason why the bridges $N_k$ with $3\mid k$ (such as $21,1365$) have no odd predecessor.
+
+\subsection{The tree of a bridge in closed form}\label{sec:bridgetree}
+Let $N_k=(4^k-1)/3$, so $3N_k+1=4^k$. The numbers that reach $N_k$ in the first stage are $2^jN_k$ ($j\ge0$). Its odd children are $c=(2^jN_k-1)/3$, an odd integer exactly when $j$ is odd if $N_k\equiv2$, and $j$ is even if $N_k\equiv1\pmod 3$; there is none if $3\mid N_k$. Consecutive children of one bridge satisfy $c_{t+1}=4c_t+1$. Examples: $N=5$: $3,13,53,213,853,\dots$ ($j=1,3,5,7,9$); $N=85$: $113,453,1813,7253,\dots$ ($j=2,4,6,8$); $N=341$: $227,909,3637,14549,\dots$ ($j=1,3,5,7$); $N=21$: none. In general $n$ lies in the tree of $N_k$ if and only if there are $s\ge0$ and exponents $j_1,\dots,j_s\ge1$ with
+$$3^s\,n+C=2^{J}\,N_k,\qquad J=j_1+\dots+j_s,\quad C=\sum_{i=1}^{s}3^{\,s-i}\,2^{\,j_1+\dots+j_{i-1}},$$
+and every intermediate number an odd integer (for $n=13$: $s=1$, $J=3$, $C=1$, $3\cdot13+1=40=2^3\cdot5$). This is the relation $2^bn_t=3^an+c$ of Section~\ref{sec:fuel} read from the bridge. It describes exactly which numbers lie in each tree; that the union of all trees covers every positive integer is the Collatz conjecture itself, and nothing in this formula proves it.
+
+
+\paragraph{Shares of the entry bridges (observed; not proved).} For every $n$ below $10^7$ the last odd number before $1$ was computed. Share of bridge $5$ / $341$ / $85$ (others in brackets): $n<10^3$: $93.29\%/2.51\%/2.71\%$; $10^3\le n<10^4$: $94.09\%/3.47\%/2.31\%$ ($2$ others); $10^4\le n<10^5$: $93.71\%/3.73\%/2.49\%$ ($55$); $10^5\le n<10^6$: $93.77\%/3.80\%/2.36\%$ ($538$); $10^6\le n<10^7$: $93.79\%/3.77\%/2.38\%$ ($5328$, i.e.\ $0.06\%$). The first rows contain small numbers such as $21$ and its doubles. Among the $78\,495$ primes between $7$ and $10^6$ the shares are $93.75\%$ (bridge $5$), $3.78\%$ ($341$), $2.43\%$ ($85$). The share of bridge $5$ stays near $93.8\%$ over three orders of magnitude; this is a measurement and we have no proof that it persists. Programs: \texttt{gateway\_shares.py}, \texttt{gateway\_shares.c}.
+
+\subsection{The units-digit graph has exactly fifteen edges (observed)}\label{sec:fifteen}
+Collecting the transitions between consecutive units digits along the trajectories of all $n<2\cdot10^5$ gives exactly fifteen edges: $0{\to}0$, $0{\to}5$, $1{\to}4$, $2{\to}1$, $2{\to}6$, $3{\to}0$, $4{\to}2$, $4{\to}7$, $5{\to}6$, $6{\to}3$, $6{\to}8$, $7{\to}2$, $8{\to}4$, $8{\to}9$, $9{\to}8$. These follow from the rules of Section~\ref{sec:digits}, so the same graph is expected for every $n$. The digit $1$ is entered only from $2$. The trajectory of any number is a walk on this graph, for instance the $2031$ steps of $7^{100}$ (Figure below), which reaches $1$ after $2031$ steps (computed). A walk on a finite graph does not decide whether the number reaches $1$ (the mirror map of Section~\ref{sec:notproved} has nearly the same graph); the graph describes the digit pattern only.
+
+\paragraph{The symmetry $d\leftrightarrow10-d$.} The four corridors $1,3,7,9$ are the units of $\mathbb Z/10$; they are symmetric about $5$ ($7-5=5-3=2$, $9-5=5-1=4$) because $d\mapsto10-d$ is negation modulo $10$. Negation exchanges the map $3n+1$ on positive integers with the map $3x-1$ on negative integers (the mirror map of Section~\ref{sec:notproved}), which has other cycles. The symmetry therefore describes the digit pattern but does not decide whether an orbit reaches $1$. The $0.5$ obtained as $5/10$ depends on the choice of base $10$ (half of any base is $0.5$); we do not claim a relation with the zeros of the zeta function.
+
+\begin{figure}[h]\centering\includegraphics[width=0.75\textwidth]{figs/digit15.png}\caption{The units-digit graph (author's figure).}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=0.85\textwidth]{figs/pow7_100.png}\caption{Units digit along the trajectory of $7^{100}$ (author's figure).}\end{figure}
+
+\paragraph{The hierarchy is not specific to $3n+1$.} The decimal tables are exact affine maps at every level: for odd $n$ the step $n\mapsto 3n+1$ sends $n\bmod 10\in\{1,3,5,7,9\}$ to $\{4,0,6,2,8\}$, an increase of $2$ in the input gives $6$ in the output, an increase of $10$ gives $30$, of $100$ gives $300$; for even $n$ the lower half ($0$--$4$, $00$--$49$, $000$--$499$) and the upper half of the residues go to the two halves of the output. The residue of $n$ modulo $20$ fixes the next units digit exactly, for every $n$. The same holds for $n\mapsto3n-1$ and $n\mapsto5n+1$ (script \texttt{other\_maps\_digits.py}): each of the two gives a units-digit graph with fifteen edges, and the residue modulo $20$ fixes the next units digit exactly. The map $3n-1$ has, besides $1\to2\to1$, the positive cycles through $5$ and $17$, which follow the same tables. So the self-similarity of the tables does not by itself separate $3n+1$ from maps with other cycles; what the paper uses is the average factor $3/4<1$ (Section~\ref{sec:markov}), which is a statement about averages.
+
+\subsection{The $+1$ terms do not delay the first descent (proved for $j_T\le79\,334$; measured beyond)}\label{sec:nodelay}
+Throughout, $S$ is the odd-to-odd map, $n_j=S^j(n)$, $V_j$ the total number of halvings in the first $j$ blocks ($V_0=0$), $L=\log_23\approx1.585$, and $C_j=\sum_{i<j}3^{\,j-1-i}2^{V_i}$, so that $2^{V_j}n_j=3^jn+C_j$ (Proposition~\ref{prop:closed}). For an odd $n>1$ put
+$$j_A(n)=\min\{j\ge1:\ n_j<n\},\qquad j_T(n)=\min\{j\ge1:\ 2^{V_j}>3^j\}\ \ (\text{i.e. }V_j>jL).$$
+$j_A$ is the actual first descent below the start; $j_T$ depends on the halving counts only and ignores the $+1$ terms. ($j_A(n)<\infty$ for every $n>1$ is equivalent to the Collatz conjecture. By Proposition~\ref{prop:TleA}, $j_T\le j_A$, so the conjecture implies $j_T(n)<\infty$; the converse is exactly the question of this subsection, whether the $+1$ terms can delay the descent.)
+
+\begin{proposition}[$j_T\le j_A$]\label{prop:TleA}
+If $n_j<n$ then $2^{V_j}>3^j$. Hence $j_T(n)\le j_A(n)$.
+\end{proposition}
+\begin{proof}
+$2^{V_j}n_j=3^jn+C_j>3^jn>3^jn_j$.
+\end{proof}
+
+\begin{proposition}[A delay needs a small $n$]\label{prop:delay}
+Let $j=j_T(n)$ and let $g_j=(2^{V^\ast}-3^j)/3^j$ with $V^\ast=\lfloor jL\rfloor+1$ (the least $V$ with $2^V>3^j$). Put $S_j=\sum_{i=0}^{j-1}2^{-\{iL\}}$, where $\{x\}$ is the fractional part. If $j_A(n)>j$, then $n\le S_j/(3g_j)=:B_j$.
+\end{proposition}
+\begin{proof}
+For $1\le i<j$ we have $2^{V_i}<3^i$ (the first crossing is at $j$), so $V_i\le\lfloor iL\rfloor$ and $2^{V_i}\le3^i2^{-\{iL\}}$; for $i=0$ the term is $3^{j-1}$. Hence $C_j\le3^{j-1}S_j$. If $j_A(n)>j$ then $n_j\ge n$, i.e.\ $n(2^{V_j}-3^j)\le C_j$; and $V_j\ge V^\ast$ gives $2^{V_j}-3^j\ge3^jg_j$. So $n\le3^{j-1}S_j/(3^jg_j)=S_j/(3g_j)$.
+\end{proof}
+The bound on $C_j$ cannot be improved by using only the inequalities $V_i<iL$: the pattern $V_i=\lfloor iL\rfloor$ ($i<j$) is admissible and attains it. Since $x\mapsto2^{-x}$ has mean $1/(2\ln2)\approx0.7213$ on $[0,1]$, $S_j\approx0.72\,j$ (e.g.\ $S_{15601}=11254.1$); the first, cruder bound $C_j\le j\,3^{j-1}$ gives $B_j$ larger by the factor $1/0.72$. The size of $B_j$ is governed by $g_j$, which is small exactly when $j$ is the denominator of a convergent of $\log_23$.
+
+\paragraph{Computation (record values of $B_j$).} For $j\le130\,000$ we computed $B_j$ (integer arithmetic for $3^j$ and $2^{V^\ast}$, floating point with a safety factor $1+10^{-6}$ for $S_j$): $B_{41}\approx867$, $B_{94}\approx2420$, $B_{306}\approx7.2\cdot10^4$, $B_{971}\approx2.4\cdot10^5$, $B_{15601}\approx2.06\cdot10^8$, $B_{47468}\approx1.044\cdot10^9$, $B_{79335}\approx5.2\cdot10^9$; no other value in $j\le130\,000$ exceeds the preceding record. Thus $\max_{j\le79\,334}B_j\approx1.044\cdot10^9<2^{32}$.
+
+\begin{theorem}[no delay up to $j_T=79\,334$; proved with computation]\label{thm:nodelay}
+For every odd $n>1$ with $j_T(n)\le79\,334$ we have $j_A(n)=j_T(n)$: the terms $+1$ never postpone the first descent below $n$ beyond the first index at which $V_j>jL$.
+\end{theorem}
+\begin{proof}
+For odd $n$ with $3\le n<2^{32}$ (that is $2^{31}-1$ numbers) the equality $j_A=j_T$ was checked directly (\texttt{no\_delay\_check.c}; no difference; the largest $j_A$ is $282$, at $n=2\,788\,008\,987$). For $n\ge2^{32}$ with $j=j_T(n)\le79\,334$, a delay would give $n\le B_j\le1.044\cdot10^9<2^{32}$ by Proposition~\ref{prop:delay}, a contradiction; and $j_A\ge j_T$ by Proposition~\ref{prop:TleA}.
+\end{proof}
+\emph{What is not proved.} We have no bound for $j_T(n)$ in terms of $n$ (that would be a form of the conjecture), so Theorem~\ref{thm:nodelay} is conditional on $j_T(n)\le79\,334$. It can be extended mechanically by enlarging the range of the direct check and of $j$. For all $n<2^{32}$ the largest observed $j_A$ is only $282$.
+
+\paragraph{What this isolates.} Where $j_T$ is in range, the question of whether $n$ falls below its start is a question about the halving counts alone: does $V_j>jL$ happen for some $j$? This cannot be answered by the pattern of halvings alone, because the same patterns occur for negative integers: the cycles of $-1$, $-5$, $-17$ have $1$, $2$, $7$ odd steps and $V=1,3,11$, so $V_j<jL$ for all $j$ (computed). Any proof must use that $n$ is a positive integer of a given size; this is the content of the remark that a descent function must combine the size of the number, the sequence of halvings and the effect of the $+1$ terms.
+
+\paragraph{Measurements (observed; not proved).} Let $D(n)=\max_{j<j_T(n)}(jL-V_j)$ be the largest deficit before the first descent; since $n_j>n\,3^j/2^{V_j}$, $2^{D(n)}$ is a lower bound for the largest ratio $n_j/n$ before the descent. For $n<3\cdot10^6$ the largest $D$ in a bit length is $7.1$ (12 bits), $11.7$ (16 bits), $14.8$ (20 bits), $15.4$ (22 bits). The ratio $D(n)/\log_2n$ is at most $0.876$ for $101\le n<2\cdot10^6$ (at $n=159\,487$, $D=15.13$) and exceeds $1$ only for small $n$ (at $n=27$ it is $1.41$). This agrees with the heuristic that peaks are of size about $n^2$, but it is a measurement. The slack $\sigma(n)=n(2^{V_j}-3^j)/C_j$ at $j=j_T(n)$ (descent if and only if $\sigma>1$) has its smallest value $1.75$ at $n=63$ and the smallest value per bit length grows quickly ($30.7$ at 12 bits, $103$ at 16, $1748$ at 20, $4064$ at 22 bits). Programs: \texttt{stopping\_slack.py}, \texttt{stopping\_slack\_big.py}, \texttt{max\_deficit.py}, \texttt{slack\_ratio.py}, \texttt{no\_delay\_bound.py}, \texttt{no\_delay\_check.c}.
+
+\subsection{The first block in closed form, and why one block is not enough (proved; measured below $10^6$)}\label{sec:firstblock}
+Let $n>1$ be odd and write $n+1=2^ka$ with $a$ odd and $k=v_2(n+1)\ge1$. By Section~\ref{sec:skeleton} the first $k-1$ odd-to-odd steps are rises, and $n_{k-1}=2\cdot3^{k-1}a-1$. The next step is the \emph{closing step}: $3n_{k-1}+1=2(3^ka-1)$. Put $w=v_2(3^ka-1)\ge1$; the closing step has $1+w$ halvings, and the odd number after the first block ($k$ odd steps in all) is
+$$F(n)=n_k=\frac{3^ka-1}{2^{w}}.$$
+
+\begin{proposition}[The first block]\label{prop:firstblock}
+(i) $n_i>n$ for $1\le i<k$; hence $j_A(n)=k$ if $F(n)<n$, and $j_A(n)>k$ otherwise.\\
+(ii) $F(n)<n\iff a\,(2^{k+w}-3^k)>2^w-1$.\\
+(iii) If $k\ge2$ and $a\equiv(-1)^{k+1}\pmod 4$, then $w=1$ and $F(n)-n=\dfrac{(3^k-2^{k+1})a+1}{2}>0$. These $n$ have density $\sum_{k\ge2}2^{-k}\cdot\tfrac12=\tfrac14$ among the odd integers.
+\end{proposition}
+\begin{proof}
+(i) With $m=n+1$ each rise multiplies $m$ by $3/2$, so $n_i=3^i2^{k-i}a-1>2^ka-1=n$ for $i<k$ because $3^i>2^i$. (ii) $F<n\iff3^ka-1<2^{k+w}a-2^w$. (iii) Modulo $4$ we have $3^k\equiv(-1)^k$, so $3^ka\equiv-1\equiv3$, hence $3^ka-1\equiv2\pmod4$ and $w=1$; then $F-n=\frac{3^ka-1}{2}-2^ka+1$, which is positive for $k\ge2$ since $3^k>2^{k+1}$. The share of odd $n$ with $v_2(n+1)=k$ is $2^{-k}$, and half of the odd $a$ satisfy the congruence.
+\end{proof}
+Examples: $11\to17\to13$ ($k=2$, $a=3$, $w=1$); $7\to11\to17\to13$ ($k=3$, $a=1$); $31\to47\to71\to107\to161\to121$ ($k=5$, $a=1$). In this class the sign of the multiplicative part ($3^k>2^{k+1}$, i.e.\ $V_k=k+1<kL$) already decides; the terms $+1$ remain part of the exact condition in (ii) and of the expression for $F-n$. This agrees with Theorem~\ref{thm:nodelay}: here the obstruction is visible in the halving counts alone.
+
+\paragraph{Measurements for odd $3\le n<10^6$ (observed; not proved).} The formulas of Proposition~\ref{prop:firstblock} were checked for all $499\,999$ numbers (no difference). $F(n)\ge n$ for $143\,134$ numbers ($28.63\%$), of which $125\,001$ ($25.00\%$) are in the class of (iii). The table gives, for each $j$, the share of odd $n$ whose first descent below $n$ comes exactly at step $j$ ($j_A=j$), and the share with $n_i\ge n$ for \emph{all} $i\le j$ (that is, $j_A>j$; a path that has risen above $n$ at step $j$ may of course have been below $n$ earlier, which is not counted here).
+\begin{center}\small
+\begin{tabular}{r|rrrrrrrrrrrr}
+$j$ & 1&2&3&4&5&6&7&8&9&10&11&12\\\hline
+$j_A=j$ (\%) &50.00&12.50&12.50&4.69&5.47&2.34&1.46&2.08&1.06&1.45&0.73&0.51\\
+$j_A>j$ (\%) &50.00&37.50&25.00&20.31&14.84&12.50&11.04&8.96&7.90&6.45&5.72&5.21
+\end{tabular}
+\end{center}
+\paragraph{What this does and does not give.} Averaging the multiplicative part $3^k/2^{k+w}$ of one block with $P(k)=2^{-k}$ and $P(w)=2^{-w}$ gives $E[k\log_23-(k+w)]=2(\log_23-1)-2\approx-0.83$; this is a model value that drops the terms $+1$. The measured mean of $\log_2(F(n)/n)$ is also $-0.83$ for $n<10^6$ and for $10^5$ random $200$-bit numbers ($-0.829$). These are averages only. The proposition says nothing about $v_2(F(n)+1)$ or about the next closing step, so it does not control a chain of blocks; a proof would have to bound the chain for every $n$, not on average, and neither finite residue information (Section~\ref{sec:lastbits}) nor the averages do this. The script is \texttt{first\_block\_check.py}.
+
+\subsection{The seven simple cycles of the digit graph: where the rises are (proved; enumeration)}\label{sec:digitcycles}
+In the units-digit graph of Section~\ref{sec:fifteen} a closed walk fixes the parity of every term it visits. If it has $r$ odd digits and $d$ even digits, the numbers that follow it are mapped by $n\mapsto(3^rn+C)/2^d$ (exact affine map), whose multiplicative part is $3^r/2^d$. The graph has exactly seven simple cycles (enumeration of the $15$ edges; \texttt{digit\_cycles.py}):
+\begin{center}\small
+\begin{tabular}{l|cccc}
+cycle of units digits & $r$ & $d$ & $3^r/2^d$ & type\\\hline
+$8\to9\to8$ & 1&1&$1.5$ & rising\\
+$0\to5\to6\to3\to0$ & 2&2&$2.25$ & rising\\
+$1\to4\to7\to2\to1$ & 2&2&$2.25$ & rising\\
+$0\to0$ & 0&1&$0.5$ & falling\\
+$1\to4\to2\to1$ & 1&2&$0.75$ & falling\\
+$2\to6\to8\to4\to2$ & 0&4&$0.0625$ & falling\\
+$2\to6\to8\to4\to7\to2$ & 1&4&$0.1875$ & falling
+\end{tabular}
+\end{center}
+Every closed walk is a union of simple cycles (its edge multiset decomposes), and $r$ and $d$ add, so the logarithm of its multiplicative factor is the sum of the logarithms of the cycles in the decomposition. In this sense the rises come from three cycles, the falls from four. Examples (computed): $46\to23\to70\to35\to106$ follows $6\to3\to0\to5\to6$ and $n\mapsto(9n+10)/4>n$; indeed every $n=46+40k$ ends at $106+90k$ (checked for $k<20000$); $96\to48\to24\to12\to6$ follows $6\to8\to4\to2\to6$ and gives exactly $n/16$; $18\to9\to28$ follows $8\to9\to8$ and $n\mapsto(3n+2)/2$.
+
+\begin{proposition}[Rising cycles are shifted $3/2$-steps; their repetition is bounded]\label{prop:risingcycles}
+Let $e$ be an even number at the start of a rising cycle with $r$ odd digits, and suppose the cycle is repeated $t$ times in a row. Then each repetition multiplies $e+2$ by $(3/2)^r$, so $2^{rt}\mid e+2$ and $e\ge2^{rt}-2$. For the cycle $8\to9\to8$ the exact minimum is $e=20\cdot2^{t-1}-2$, which gives $t$ repetitions: $18,\,38,\,78,\,158,\,318,\dots$ (for example $78\to39\to118\to59\to178\to89\to268$).
+\end{proposition}
+\begin{proof}
+For $8\to9\to8$ the map is $e\mapsto3e/2+1$, i.e.\ $e+2\mapsto\frac32(e+2)$; the two cycles with $r=2$ are $n\mapsto(9n+10)/4$, i.e.\ $n+2\mapsto\frac94(n+2)$, the same shift. If $t$ repetitions occur, $\bigl(\tfrac32\bigr)^{rt}(e+2)$ must be an integer, so $2^{rt}\mid e+2$. For $8\to9\to8$ each repetition needs $e\equiv18\pmod{20}$, i.e.\ $20\mid e_i+2$ with $e_i+2=(3/2)^i(e+2)$ for $i<t$; this requires $5\mid e+2$ and $v_2(e+2)\ge t+1$, so $e+2\ge5\cdot2^{t+1}$, and $e=5\cdot2^{t+1}-2$ attains it.
+\end{proof}
+A rising cycle can therefore be repeated about $\log_2 e$ times at most, but not forever. The fixed point of $e+2\mapsto\frac32(e+2)$ is $e=-2$, and $-2\to-1\to-2$ is a cycle of $3x+1$ on the negative integers (the pattern $8\to9\to8$ read $2$-adically): an endless rising run would correspond to $e=-2$, a negative number, as in Section~\ref{sec:nodelay}. The digit graph by itself allows any rising cycle to be repeated; what stops the repetition is the size of the positive integer. That every walk is a walk on this graph is therefore true for every number and does not by itself force descent; the proof would have to control the order and the number of rising and falling cycles for every $n$, not on average. (On average the factor per odd step is $3/4$, Section~\ref{sec:markov}.)
+
+\paragraph{The digit $9$ is enclosed, and the carry (proved).} The digit $9$ is reached only from $8$ (an even number ending in $8$ whose half ends in $9$) and leaves only to $8$ (for $n$ ending in $9$, $3n+1$ ends in $8$), so in the units-digit graph the digit $9$ always occurs inside $\dots8\to9\to8\dots$. The carry into the tens digit and the rule for halving are already in Proposition~\ref{prop:digit3} and Section~\ref{sec:units}: for $n=10a+d$ odd, $3n+1=10(3a+\kappa(d))+r(d)$ with carry $\kappa(d)\in\{0,1,2\}$ ($0$ for $d=1$, $1$ for $d=3,5$, $2$ for $d=7,9$), and for $n$ even, $n/2=5a+d/2$, whose units digit is $d/2+5\,(a\bmod2)$. Examples: $19$ has $a=1$, $d=9$, so $3\cdot19+1=10(3+2)+8=58$; $18$ has $a=1$, $d=8$, so $18/2=5+4=9$, while $8/2=4$ ($a=0$). The tens-carry bounds the digit that follows, not the size of the later terms.
+
+\subsection{What the halving patterns alone give: the trivial bound and the gap (proved)}\label{sec:trivialbound}
+Let $F_j=jL-V_j$ be the \emph{fuel} after $j$ odd steps ($L=\log_2 3$), so that by Proposition~\ref{prop:closed}
+\[
+n_j=n\,2^{F_j}\Bigl(1+\frac{C_j}{3^j n}\Bigr).
+\]
+\begin{proposition}\label{prop:trivialbound}
+Let $n>1$ be odd and $j\ge1$, let $R$ be the number of $i<j$ with $v_i\ge 2$, and let $M\ge 3$ be an upper bound for $n_0,\dots,n_{j-1}$. Then
+\begin{enumerate}
+\item $V_j\ge j+R$, hence $F_j\le (L-1)\,j-R$;
+\item $R\ge \dfrac{j-\ell}{\ell+1}$ with $\ell=\log_2(M+1)-1$;
+\item if a proportion $a$ of the $j$ steps has $v=1$ and the others have $v\ge2$, then $V_j\ge(2-a)j$, and $(2-a)j>jL$ as soon as $a<2-L\approx0.415$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) Every odd step has $v\ge1$, and the steps counted by $R$ have at least one more. (ii) A step has $v=1$ exactly when $n_i\equiv3\pmod 4$, and a run of consecutive $v=1$ steps starting at $n_i$ has length $v_2(n_i+1)-1\le\ell$ (Section~\ref{sec:skeleton}); each run is followed by a step with $v\ge2$. So $j\le(\ell+1)R+\ell$. (iii) is the sum $V_j\ge a j+2(1-a)j$.
+\end{proof}
+\paragraph{What this shows.} Descent needs $V_j>jL$, i.e.\ $R$ of order $(L-1)j\approx0.585\,j$. Part~(ii) only gives $R\gtrsim j/\log_2(M+1)$, which is of that order only for $M$ of size $O(1)$. The patterns therefore leave a gap between $j+R$ and $jL$, and this gap is exactly the part that is not proved. It cannot be closed by the patterns alone: the negative integers $-1,-5,-17$ follow the same patterns, with $V_j<jL$ for all $j$ (Section~\ref{sec:nodelay}). On average $v$ has mean $2$ and the steps with $v\ge2$ have mean $3$, which gives $V_j\approx2j$ (an average, not a bound). What is missing for a proof is a bound, valid for every positive $n$, on how long the steps with $v\ge3$ can be absent.
+\subsection{Entry bridges, the $K$-runs and stored paths: what a lookup can and cannot give (observed; one trivial proposition)}\label{sec:stored}
+\paragraph{Entry bridge of every odd number (observed).} The first power of $2$ on the path of an odd $n>1$ is $4^k=3N_k+1$, and $N_k$ is the entry bridge; $n$ reaches $1$ in stage $2k+2$ (Section~\ref{sec:phases}). The shares of the entry bridges among the odd $n<10^6$ (resp.\ $<10^7$), script \texttt{stage\_share.py}, are: $N_k=5$ (6 stages) $93.799\%$ ($93.790\%$); $N_k=85$ (10 stages) $2.362\%$ ($2.380\%$); $N_k=341$ (12 stages) $3.782\%$ ($3.770\%$); $N_k=5461$ $0.008\%$ ($0.008\%$); $N_k=21845$ $0.044\%$ ($0.048\%$). For the bridges with $3\mid N_k$ ($21$, $1365,\dots$) only the bridge itself enters through them, as shown above (no odd children). No odd $n<10^7$ entered the backbone through a number that is not a bridge (this is the Entry Theorem, which is proved). That the share of $N_k=5$ is stable between $10^6$ and $10^7$ is an observation, not a theorem.
+\paragraph{Runs of odd $K$ (proved; checked).} In the index form $n=2K+1$ a run of consecutive odd indices starting at $K$ has length exactly $v_2(K+1)\le\log_2(K+1)$ (Section~\ref{sec:skeleton}). On all states visited by the paths of the odd $n<4\cdot10^5$ the length equals $v_2(K+1)$ (script \texttt{k\_runs.py}); the longest run found is $17$.
+\begin{proposition}[lookup is sound]\label{prop:lookup}
+Let $S$ be a set of positive integers each of which reaches $1$. If the path of $n$ meets $S$, then $n$ reaches $1$, and the number of steps is the number of steps to the first element of $S$ plus the stored number of steps of that element.
+\end{proposition}
+This is immediate (the map is deterministic) and is the principle behind verification up to $2^{71}$: it suffices that the path of $n$ goes below $n$ (or below the verified bound), which is the first descent $j_A(n)$ of Section~\ref{sec:nodelay}.
+\paragraph{What a store of long paths saves (observed).} Let $S$ be the set of all values on the paths of the $100$ odd $n<2\cdot10^6$ with the most steps (the longest has $556$ steps, at $n=1\,723\,519$; $10\,093$ distinct values; script \texttt{stored\_paths.py}). For the odd $n\in(2\cdot10^6,4\cdot10^6)$ on average $63\%$ of the steps are made before the path first meets $S$, and for $5000$ random $128$-bit odd numbers $93\%$, a lookup saving on average $62$ steps. So the stored paths remove the tail near $1$; the cost is the descent from $n$ down to the region where the store lies, that is, the stopping time. For $n>2^{71}$ nothing proved bounds it, so a lookup does not close the gap: a path that does not come down never meets the store. (Numbers such as $2^{10000}$ reach $2$ and $1$ trivially because they lie on the backbone.)
+\paragraph{Very large numbers (observed).} The entry bridge was determined by following the path for random odd numbers of $b$ bits (script \texttt{big\_entry.py}); the bridge $5$ was the entry for $94.2\%$ ($b=20$, $20\,000$ samples), $93.8\%$ ($b=64$, $20\,000$), $93.8\%$ ($b=128$, $10\,000$), $95.1\%$ ($b=512$, $3000$), $93.7\%$ ($b=2048$, $600$) and $90.0\%$ ($b=8192$, only $100$ samples, so an error of about $\pm3\%$); the next bridges were $341$ and $85$. Every number entered through a bridge. The largest peak above the starting length, relative to $b$, decreases with $b$: $0.65$, $0.28$, $0.11$, $0.025$, $0.004$, $0.001$ for the six sizes. For the families $2^m-1$, $2^m+1$ and $3\cdot2^m-1$ ($m=100,1000,5000$) the entry is the bridge $5$; the largest odd value reached from $2^m-1$ has $158,1585,7925$ bits for $m=100,1000,5000$, that is, within one bit of $m\log_2 3$ ($158.5,1584.96,7924.8$), as the proved formula for the rising run gives ($v_2(n+1)=m$ and the value $3^m-1$). These are measurements on samples; they do not prove that every number enters through a bridge (Hypothesis~H).
+\paragraph{The classes of the units digit are exact (proved).} If $n$ ends in $5$, then $3n+1$ ends in $6$ and the next odd or even step gives units digit $3$ or $8$ with equal shares ($5\,000$ each among the first $10^4$ such $n$); the digit is $3$ or $8$ according to the residue modulo $20$, not always $3$ (e.g.\ $85\to256\to128$ gives $8$). If $n$ ends in $9$, then $3n+1$ ends in $8$; if $n$ ends in $7$, then $3n+1$ ends in $2$. Not every number ending in $5$ reaches the backbone quickly: $85\to256$ does so in one step, but $15$ needs $13$ steps, $25$ needs $19$, $55$ needs $108$ and $95$ needs $101$ (computed).
+\paragraph{The worst cases computed (observed).} All $n\le2^{33}\approx8.6\cdot10^9$ were run to $1$ (programs \texttt{records2.c}, \texttt{records3.c}, \texttt{records.c}); the table lists the records of the number of steps to $1$ (first occurrence, steps counted in the original map, even and odd steps), and, in the second table, the records of the largest value reached, for $n\le6\cdot10^8$. Selected entries were recomputed independently in Python ($63\,728\,127$: $949$ steps; $4\,890\,328\,815$: $1131$ steps; $319\,804\,831$: peak $1\,414\,236\,446\,719\,942\,480$). The longest path found is that of $n=4\,890\,328\,815$ with $1131$ steps; the path of $27$ ($111$ steps, peak $9232$) is the first of the records. Every number reached $1$. These are computations, not proofs, and records beyond this range are not claimed here.
+\begin{center}
+\begin{tabular}{r|r}
+$n$ & steps to $1$\\\hline
+$27$ & $111$ \\
+$97$ & $118$ \\
+$171$ & $124$ \\
+$327$ & $143$ \\
+$703$ & $170$ \\
+$871$ & $178$ \\
+$2\,463$ & $208$ \\
+$6\,171$ & $261$ \\
+$10\,971$ & $267$ \\
+$106\,239$ & $353$ \\
+$230\,631$ & $442$ \\
+$626\,331$ & $508$ \\
+$837\,799$ & $524$ \\
+$1\,723\,519$ & $556$ \\
+$3\,542\,887$ & $583$ \\
+$6\,649\,279$ & $664$ \\
+$8\,400\,511$ & $685$ \\
+$15\,733\,191$ & $704$ \\
+$36\,791\,535$ & $744$ \\
+$63\,728\,127$ & $949$ \\
+$127\,456\,254$ & $950$ \\
+$169\,941\,673$ & $953$ \\
+$226\,588\,897$ & $956$ \\
+$268\,549\,803$ & $964$ \\
+$537\,099\,606$ & $965$ \\
+$670\,617\,279$ & $986$ \\
+$1\,341\,234\,558$ & $987$ \\
+$1\,412\,987\,847$ & $1000$ \\
+$1\,674\,652\,263$ & $1008$ \\
+$2\,610\,744\,987$ & $1050$ \\
+$4\,578\,853\,915$ & $1087$ \\
+$4\,890\,328\,815$ & $1131$
+\end{tabular}\qquad
+\begin{tabular}{r|r}
+$n$ & largest value\\\hline
+$27$ & $9\,232$ \\
+$255$ & $13\,120$ \\
+$6\,631\,675$ & $6.03\cdot10^{13}$ \\
+$19\,638\,399$ & $3.06\cdot10^{14}$ \\
+$80\,049\,391$ & $2.19\cdot10^{15}$ \\
+$120\,080\,895$ & $3.28\cdot10^{15}$ \\
+$210\,964\,383$ & $6.40\cdot10^{15}$ \\
+$319\,804\,831$ & $1.414\cdot10^{18}$
+\end{tabular}
+\end{center}
+\paragraph{Does a residue class determine the entry bridge?} For odd $n<2\cdot10^6$ (program \texttt{tree\_purity.py}) the numbers enter the backbone through $N_k$ with $k=2,3,\dots,11$ in the counts $938003,\,1,\,23743,\,37686,\,1,\,78,\,448,\,1,\,36,\,2$ for $k=2,\dots,11$ (the entries are listed here for the indices that occur; $k=2$ is the bridge $5$, $k=4$ the bridge $85$, $k=5$ the bridge $341$). The smallest odd number entering through $N_4=85$ is $75$, through $N_5=341$ it is $151$, through $N_7=5461$ it is $5461$ itself, and through $N_8=21845$ it is $14563$. For every modulus $2^m$ with $2\le m\le12$ \emph{no} odd residue class modulo $2^m$ has all its members in one tree: the entry bridge is not determined by the last $m$ bits, in agreement with Section~\ref{sec:lastbits} (no descent function from finite residue information). At $m=16$ some classes look ``pure'' only because they contain about thirty numbers each, which is the number expected by chance. This is an observation on a finite range, not a theorem.
+
+\subsection{Baker-type bounds and the no-delay bound (conditional on a cited measure; computed)}\label{sec:baker}
+In Section~\ref{sec:nodelay} a delay at $j=j_T(n)$ forces $n\le B_j=S_j/(3g_j)$, where $g_j=2^{\delta_j}-1$ and $\delta_j=V^*-jL=1-\{jL\}\in(0,1)$. The size of $B_j$ is governed by how close $jL$ comes to an integer from below, which is the subject of Baker-type bounds for linear forms in two logarithms and of irrationality measures of $L=\log 3/\log 2$.
+\begin{proposition}\label{prop:baker}
+Let $\mu$ be an upper bound for the irrationality exponent of $L$: for every $\varepsilon>0$ there is $c(\varepsilon)>0$ with $|L-V/j|\ge c(\varepsilon)\,j^{-(\mu+\varepsilon)}$ for all integers $V$ and $j\ge1$. Then there is $C=C(\varepsilon)$ such that $B_j\le C\,j^{\mu+\varepsilon}$ for all $j$. Consequently, if $n>1$ is odd with $n>C\,j_T(n)^{\mu+\varepsilon}$, then $j_A(n)=j_T(n)$.
+\end{proposition}
+\begin{proof}
+Multiplying by $j$, $\delta_j=V^*-jL\ge c\,j^{-(\mu-1+\varepsilon)}$, and $g_j=2^{\delta_j}-1\ge\delta_j\ln2$. Since $S_j\le j$, $B_j\le j/(3\ln 2\cdot c\,j^{-(\mu-1+\varepsilon)})=C\,j^{\mu+\varepsilon}$. The last statement is Proposition~\ref{prop:delay}.
+\end{proof}
+\paragraph{The value of $\mu$.} Wu and Wang \cite{wangwu} prove an irrationality measure of $\log3$ below $5.117$ (the value $5.1163\ldots$ is quoted in later literature), which is the linear-form bound $|p+q_1\log2+q_2\log3|>H^{-4.117}$ for large $H$; we read this statement in secondary sources and did not read the proof. Taking $p=0$ this gives $|L-V/j|\ge c\,j^{-5.117}$ for $L=\log3/\log2$, so we use $\mu\approx5.12$ for the exponent in Proposition~\ref{prop:baker} (in version~2.0 the number $4.12$, the exponent of the linear form, was used for $\mu$; it is one less than the exponent needed here). We do not use a numerical value for $C$; the constant in such measures depends on $\varepsilon$. With $\mu\approx5.12$ the proposition gives: if $j_T(n)^{5.12+\varepsilon}<n/C$ then $j_A(n)=j_T(n)$.
+\paragraph{Computed (not proved).} For $2\le j\le79\,334$ the computed values satisfy $B_j\le0.982\,j^2$ (script \texttt{baker\_fit.py}), much smaller than $j^{5.12}$. If $B_j\le j^2$ held for all $j$, the threshold would be $j_T(n)<n^{1/2}$; this is an observation on the range computed, not a theorem.
+\paragraph{What this gives.} A sufficient condition for the conjecture: if $j_T(n)\le(n/C)^{1/(\mu+\varepsilon)}$ for every odd $n$ beyond a verified bound (such as the bound of \cite{barina}), then $j_A(n)=j_T(n)<\infty$ for every $n$, hence every orbit goes below its start and, by induction from the verified range, reaches $1$. This is a restatement: bounding $j_T(n)$ by a small power of $n$ is not proved. It is not automatic even in the computed range: for the largest observed $j_A=282$ at $n=2\,788\,008\,987$ one has $n^{1/5.12}\approx70<282$, so the polynomial threshold of the proposition does not by itself cover that $n$ (it is covered by the direct check of Theorem~\ref{thm:nodelay}). For large $n$ the threshold grows as a power of $n$ while the observed $j_T$ is of the order of $\log n$.
+\subsection{Relation to the literature (context; statements quoted from the sources)}\label{sec:literature}
+\begin{itemize}
+\item Terras \cite{terras} showed that for almost all $n$ (natural density) the orbit goes below $n$; Allouche and Korec improved the exponent ($\mathrm{Col}_{\min}(n)<n^\theta$ for almost all $n$ with $\theta>0.869$, then $\theta>\log3/\log4\approx0.7924$), as reported in \cite{tao}. The stopping time $j_A$ of this paper is the odd-step version of the Terras stopping time.
+\item Tao \cite{tao}: for every $f(n)\to\infty$ one has $\mathrm{Col}_{\min}(n)<f(n)$ for almost all $n$ in the sense of logarithmic density (for example $f=\log\log\log\log\log n$). The proof studies the Syracuse map as a random walk and uses Fourier decay on $\mathbb Z/3^n\mathbb Z$. Tao remarks that a bound $\mathrm{Col}_{\min}(n)\le C_0$ for almost all $n$ would likely be almost as hard as the whole conjecture. The result is probabilistic and does not give an individual bound; the identities of this paper (Proposition~\ref{prop:closed}, the fuel $F_j$) describe the same quantity $V_j-jL$ for one number at a time.
+\item Krasikov and Lagarias \cite{kl}: the number of $n\le x$ reaching $1$ is $\gg x^{0.84}$. Barina \cite{barina}: all $n$ up to about $2^{71}$ reach $1$ (the verification limit we use). Simons and de Weger \cite{sdw}: no $m$-cycle for $m\le68$; Hercher \cite{hercher}: none for $m\le91$. These bounds use linear forms in logarithms and exclude short positive cycles; they do not bound the stopping time of an individual orbit.
+\item What this paper adds in this context is only: the exact identity and its closed form, the delay lemma and the computed range of Section~\ref{sec:nodelay} (and the Baker-type consequence above), the structural statements on digits, runs and cycles (Sections~\ref{sec:fifteen}--\ref{sec:trivialbound}), and measurements. None of it proves the conjecture.
+\end{itemize}
+\subsection{The limit of the hierarchy: the $2$-adic integers (proved facts; context)}\label{sec:adic}
+In this subsection $T$ is the shortcut map: $T(x)=(3x+1)/2$ for odd $x$ and $T(x)=x/2$ for even $x$. It is defined on the ring $\mathbb Z_2$ of $2$-adic integers (a $2$-adic integer is a sequence of binary digits $x=\sum_{i\ge0}b_i2^i$ with no end), and it is continuous there.
+\begin{proposition}[parity vector]\label{prop:parity}
+For $k\ge1$ the map $\pi_k:\mathbb Z/2^k\mathbb Z\to\{0,1\}^k$, $x\mapsto(x\bmod2,\;T(x)\bmod2,\dots,T^{k-1}(x)\bmod2)$ is well defined and bijective.
+\end{proposition}
+\begin{proof}
+For $k=1$ the map is $x\bmod2$. Let $k\ge2$. The residue $x\bmod 2^k$ determines the pair $(x\bmod2,\;T(x)\bmod2^{k-1})$: if $x$ is even, $T(x)=x/2$ is determined modulo $2^{k-1}$; if $x$ is odd, $T(x)=(3x+1)/2$ is determined modulo $2^{k-1}$ by $3x+1\bmod2^k$. Conversely, the pair $(\varepsilon,y)$ with $\varepsilon\in\{0,1\}$, $y\in\mathbb Z/2^{k-1}\mathbb Z$ comes from exactly one $x\bmod2^k$: for $\varepsilon=0$, $x\equiv2y$; for $\varepsilon=1$, $3x+1\equiv2y\pmod{2^k}$ gives $x\equiv(2y-1)\cdot3^{-1}$, unique because $3$ is invertible modulo $2^k$. So $x\bmod 2^k\leftrightarrow(\varepsilon,y)$ is a bijection, and the claim follows by induction on $k$ applied to $y$. \qedhere
+\end{proof}
+So each of the $2^k$ parity patterns of length $k$ belongs to exactly one residue modulo $2^k$, and in the limit each infinite parity sequence belongs to exactly one $2$-adic integer (the parity vector of $x$). This is the fixed-level fact behind the tables of Section~\ref{sec:fifteen}; the limit is $\mathbb Z_2$ itself.
+\paragraph{The conjugacy (quoted).} Bernstein and Lagarias \cite{bl} study the map $\Phi:\mathbb Z_2\to\mathbb Z_2$ that conjugates the $2$-adic shift $S$ ($S(x)=(x-1)/2$ for odd $x$, $S(x)=x/2$ for even $x$) to $T$; in the sources we read it is described as a bijection that is solenoidal ($x\equiv y\bmod2^n\Rightarrow\Phi(x)\equiv\Phi(y)\bmod2^n$), whose inverse is $\Phi^{-1}(x)=\sum_{i\ge0}(T^i(x)\bmod2)\,2^i$, that is, it sends $x$ to its parity vector. The explicit expression of $\Phi$ is not used here; we use only the parity-vector statement proved above. For orientation: $T(0)=0$ and $T(-1)=-1$, so the points $0$ (parity vector $000\ldots$) and $-1$ (parity vector $111\ldots$) are the two trivial fixed points of $T$ on $\mathbb Z_2$, and $\Phi^{-1}$ sends them to $0$ and to $-1=\ldots111_2$ respectively.
+\paragraph{Why the limit does not decide the question.} In $\mathbb Z_2$ the dynamics is exact and no information is lost, but $\mathbb Z_2$ contains much more than the positive integers: negative integers, rationals with odd denominator, and non-periodic sequences. For the map $3n+1$ it contains the cycles $-1\to-2\to-1$, $-5\to-14\to-7\to-20\to-10\to-5$, the cycle through $-17$, and $5/7\to22/7\to\cdots\to5/7$ (Section~\ref{sec:fifteen}). A positive integer is a $2$-adic integer whose binary expansion terminates; these form a countable set of $2$-adic measure zero, and ``terminates'' is a condition on the infinite sequence that is a size condition, which no finite level sees (Section~\ref{sec:lastbits}). The exact infinite level gives the exact statement of what has to be proved (the orbit of every terminating expansion reaches $1$), and not a proof of it. We do not give a mathematical meaning to a level ``after'' $\mathbb Z_2$: the levels $k=1,2,3,\dots$ and their limit $\mathbb Z_2$ are the whole hierarchy. (The step ``add $10$'' within a units-digit class, $1,11,21,31,\dots$, is the exact rule of Section~\ref{sec:fifteen}: $a\mapsto a+1$ in $n=10a+d$ gives $3n+1\mapsto 3n+31$, i.e.\ $+30$.)
+\subsection{The maps $n\mapsto an+1$ for $a=1,3,5,7$: units digits of $F_1,F_2,F_3$ and what they show (proved; computed)}\label{sec:ak}
+For odd $a$ consider the map $n\mapsto an+1$ for odd $n$ and $n\mapsto n/2$ for even $n$. For an odd $n=2K+1$ put
+\[
+F_1=2K+1,\qquad F_2=an+1=2aK+(a+1),\qquad F_3=\tfrac12F_2=aK+\tfrac{a+1}{2},
+\]
+(for $a=3$ these are $2K+1$, $6K+4$, $3K+2$ of Section~\ref{sec:fifteen}). The script \texttt{collatz\_ak\_digits.py} prints the table of $F_1,F_2,F_3$ and their units digits for $K=0,\dots,39$ and $a=1,3,5,7$ and writes it to a CSV file.
+\begin{proposition}\label{prop:akdigits}
+Let $a$ be odd and let $d_i$ be the units digit of $F_i$ as a function of $K$.
+\begin{enumerate}
+\item $d_1$ has period $5$ in $K$: $1,3,5,7,9$.
+\item If $5\nmid a$ ($a=1,3,7$), then $d_2$ has period $5$ and takes each of the five even digits once per period, and $d_3$ has period $10$ and takes each of the ten digits once per period.
+\item If $a=5$, then $d_2=6$ for every $K$, and $d_3=3$ for even $K$ and $d_3=8$ for odd $K$ (period $2$).
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) $2K+1\bmod10$ depends on $K\bmod5$. (ii) $F_2\bmod10=(2aK+a+1)\bmod10=2\,(aK\bmod5)+(a+1)\bmod10$, and $K\mapsto aK$ permutes $\mathbb Z/5\mathbb Z$ when $5\nmid a$; $F_3\bmod10=(aK+\frac{a+1}2)\bmod10$ and $K\mapsto aK$ permutes $\mathbb Z/10\mathbb Z$ when $\gcd(a,10)=1$. (iii) For odd $n$, $5n$ ends in $5$, so $5n+1$ ends in $6$ and $F_3=F_2/2=5K+3$ ends in $3$ or $8$ according as $K$ is even or odd. \qedhere
+\end{proof}
+\begin{center}\small
+\begin{tabular}{c|c|c|c}
+$a$ & $d_1$ (period $5$) & $d_2$ & $d_3$\\\hline
+$1$ & $1,3,5,7,9$ & $2,4,6,8,0$ & $1,2,3,4,5,6,7,8,9,0$\\
+$3$ & $1,3,5,7,9$ & $4,0,6,2,8$ & $2,5,8,1,4,7,0,3,6,9$\\
+$5$ & $1,3,5,7,9$ & $6$ & $3,8$\\
+$7$ & $1,3,5,7,9$ & $8,2,6,0,4$ & $4,1,8,5,2,9,6,3,0,7$
+\end{tabular}
+\end{center}
+\paragraph{The average rise per odd step (computed).} For odd $a$ the number $an+1$ is even and, over the residues of $n$, the number $v=v_2(an+1)$ of halvings has the distribution $P(v=k)=2^{-k}$ and mean $2$, as for $a=3$ (Section~\ref{sec:markov}). The average of $\log_2$ of the multiplicative factor $a/2^v$ per odd step is therefore $\log_2a-2$, that is $-2$, $-0.415$, $+0.322$, $+0.807$ for $a=1,3,5,7$. Measured on $3000$ random odd numbers of $400$ bits, $100$ odd steps each (script \texttt{ak\_drift.py}): $-2.003$, $-0.418$, $+0.318$, $+0.809$ (mean $v=2.003,\,2.003,\,2.004,\,1.998$). This is an average over residues and over random starting numbers, not a statement about each orbit.
+\paragraph{What we conclude.}
+\begin{enumerate}
+\item The units-digit machinery is the same for every odd $a$: $F_1,F_2,F_3$ are linear in $K$, the carry is added to $a\cdot(\text{rest})$, the hierarchy of Section~\ref{sec:fifteen} is exact at every level. Nothing in it singles out $a=3$.
+\item The differences between the four maps are of two different kinds. \emph{Arithmetic}: the digit sequences depend on whether $a$ is invertible modulo $10$ (equivalently, modulo $5$): for $a=3,7$ the units digit of $F_2$ visits all five even digits, for $a=5$ it is constant ($6$) and the digit graph collapses to $\text{odd}\to6\to\{3,8\}$. \emph{Statistical}: the sign of the average drift $\log_2a-2$ is negative only for $a=1$ and $a=3$.
+\item The case $a=1$ is trivial ($n\mapsto n+1$, then halving, goes below $n$ at once). So among the four maps, $a=3$ is the only non-trivial one whose average drift is negative.
+\item The other maps have other cycles: $5n+1$ has the cycles $1\to6\to3\to16\to8\to4\to2\to1$ and $13\to66\to33\to166\to83\to416\to208\to104\to52\to26\to13$ (computed), so a proof that uses only the digit tables, which are the same for all of them, cannot give the result for $3n+1$ alone.
+\end{enumerate}
+\paragraph{Where this leads.} What distinguishes $3n+1$ is the inequality $\log_23<2$ (that is $3<4$): the average multiplicative factor per odd step is $3/4<1$. The digit tables and the carry rules do not contain this inequality. The Collatz conjecture then says that this average contraction is realized along every orbit and not only on average; the fuel $F_j=jL-V_j$ of Section~\ref{sec:trivialbound} measures exactly the departure of an individual orbit from the average. The tables cannot give a descent function by themselves (Section~\ref{sec:lastbits}), and the measurements above, like those of the preceding sections, leave the individual-orbit control (the part that is not proved) untouched.
+\subsection{The closing step after a rising run, and the number $27$ in four maps (proved; computed)}\label{sec:closing}
+Let $n$ be odd and $r=v_2(n+1)-1\ge0$, so that $n$ starts a maximal run of $r$ steps with $v=1$ (Section~\ref{sec:skeleton}); after the run the next odd step has $v\ge2$. Write $n+1=2^{r+1}u$ with $u$ odd.
+\begin{proposition}\label{prop:closing}
+After the $r$ steps the value is $n_r=2\cdot3^ru-1$, and the closing step has $v=1+v_2(3^{r+1}u-1)$. Among the odd $n$ with a given $r$ (that is, among the odd $u$), $P(v=k)=2^{-(k-1)}$ for $k\ge2$, whatever $r$ is: $P(v=2)=\tfrac12$, $P(v=3)=\tfrac14,\dots$, and the mean of $v$ is $3$.
+\end{proposition}
+\begin{proof}
+Each of the $r$ steps $m\mapsto(3m+1)/2$ gives $m+1\mapsto\frac32(m+1)$, so $n_r+1=\frac{3^r}{2^r}\cdot2^{r+1}u=2\cdot3^ru$. Then $3n_r+1=2(3^{r+1}u-1)$ and $3^{r+1}u$ is odd, so $v=1+v_2(3^{r+1}u-1)$. Multiplication by $3^{r+1}$ permutes the odd residues modulo every $2^m$, so $3^{r+1}u-1$ has the same distribution as $u-1$ over odd $u$, namely an even number $2t$ with $t$ uniform; hence $P(v_2(3^{r+1}u-1)=w)=2^{-w}$ for $w\ge1$ and the claim follows. \qedhere
+\end{proof}
+Hence the average $\log_2$ of the factor of the block (the run and its closing step) is $r(L-1)+L-3=0.585\,r-1.415$ ($L=\log_23$): negative for $r\le2$ and positive for $r\ge3$. Computed for all odd $n<4\cdot10^6$ (script \texttt{run\_then\_close.py}), the proportions $P(v=2),P(v=3),P(v=4)$ are $0.500,0.250,0.125$ for each $r=0,\dots,11$ and the mean of $v$ is $3.000$ ($2.998$ for $r=10,11$, where there are fewer than $1000$ numbers). The average over the blocks, $\sum_r2^{-(r+1)}(0.585\,r-1.415)=-0.83$, is the value of Section~\ref{sec:firstblock}.
+\paragraph{No local compensation (proved).} The closing step does not become larger when the run is longer; what makes the average negative is that long runs are rare ($P(r)=2^{-(r+1)}$). Moreover no finite pattern of halvings is forbidden: by Proposition~\ref{prop:parity} every pattern of the first $k$ steps occurs, and explicitly $n=2^{j+1}-1$ has $j$ consecutive steps with $v=1$. So no finite condition on the halvings forces a compensation; the only brakes are the size of the number (Section~\ref{sec:trivialbound}) and the bounded repetition of rising cycles (Section~\ref{sec:digitcycles}).
+\paragraph{The number $27$ in four maps (computed).} Script \texttt{compare27.py}, odd $n\mapsto an+1$, even $n\mapsto n/2$:
+\begin{center}\small
+\begin{tabular}{c|l}
+$a$ & path of $27$\\\hline
+$1$ & $27,28,14,7,8,4,2,1$\\
+$3$ & $27,82,41,124,62,31,94,47,142,71,214,107,\dots$ (peak $9232$)\\
+$5$ & $27,136,68,34,17,86,43,216,108,54,27$ (a cycle of $3$ odd steps and $7$ halvings: $2^7=128>5^3=125$)\\
+$7$ & $27,190,95,666,333,2332,1166,583,\dots$ (increasing)
+\end{tabular}
+\end{center}
+After $30$ odd steps the total number of halvings $V$ and $30\log_2a$ are $42$ and $47.5$ for $a=3$, $70$ and $69.7$ for $a=5$, $72$ and $84.2$ for $a=7$; the values reached are about $2^{10.4}$, $2^{4.8}$, $2^{17}$. The $+1$ does the same in all maps, it makes $an+1$ even and forces at least one halving; what differs is the size of $a$ against the halvings, as in Section~\ref{sec:ak}. For $a=5$ the number $27$ is on a cycle, so a forced halving does not by itself bring an orbit down. This is an observation on one number; it does not prove anything about $3n+1$ beyond what is stated above.
+\subsection{How long is the first descent? A measurement to $2^{34}$ (observed)}\label{sec:firstdescent}
+For each odd $n$ let $j_A(n)$ be the number of odd-to-odd steps until the value first falls below $n$, and let $D(n)=\max_{0<j<j_A}\log_2(n_j/n)$ be the largest excess over the start, in bits ($n_j$ the $j$-th odd value of the trajectory). The program \texttt{deficit.c} computes both for every odd $3\le n<2^{34}$ and reports, for each bit length $b$ (that is, $2^{b-1}\le n<2^b$), the maxima. Results (observed; the values for $b=32$ reproduce the record $j_A=282$ at $n=2\,788\,008\,987$ of Section~\ref{sec:nodelay}; for $b=34$ the maximum is $j_A=345$ at $n=12\,235\,060\,455$):
+\begin{itemize}
+\item $\max D/\log_2 n$ lies between $0.59$ and $1.08$ for $12\le b\le34$ (largest $1.078$ at $n=319\,804\,831$, $D=30.46$ bits). So in this range the highest excess before the first descent is about one bit of excess per bit of $n$, that is, the value never exceeded about $n^2$ before first falling below $n$.
+\item $\max j_A$ over each bit length is $0.23\,b^2$ to $0.35\,b^2$ for every $12\le b\le34$ (a least-squares fit of the exponent gives $1.95$). 
+\end{itemize}
+Since $j_A=j_T$ in this range (Theorem~\ref{thm:nodelay}), the same numbers measure $j_T(n)$. \emph{What this suggests, and what it does not give.} The scale $j_T\approx0.3(\log_2n)^2$ is of the order of the bound $B_j\le0.982\,j^2$ of Section~\ref{sec:baker}, but it is a measurement of the maxima of a finite range, not a theorem. The sufficient condition of Section~\ref{sec:baker} ($j_T(n)\le(n/C)^{1/(\mu+\varepsilon)}$ with $1/\mu\approx0.243$) would be met if the observed growth continued: $0.3b^2$ stays below $2^{0.243b}$ from about $b=36$ on (at $b=34$ the two are $347$ and $307$, so the range of the measurement itself is not covered by that threshold). To prove such a bound one needs to control the halvings $V_j$ for an individual orbit, which this measurement does not do. Program: \texttt{deficit.c} (OpenMP, about two minutes for $2^{34}$ on two cores). The quadratic appearance is only local to this range; see Section~\ref{sec:largen}, where a random model and large samples point to growth linear in $b$.
+
+\subsection{Very large numbers: samples, a random model and structured families (observed and heuristic)}\label{sec:largen}
+\paragraph{Random odd numbers of $b$ bits.} For $b=32,64,128,256,512,1024,2048$ (programs \texttt{big\_jA.py}; $2\cdot10^5$ samples, $5\cdot10^4$ for $b\ge1024$) the distribution of $j_A$ does not depend on $b$: mean $3.47$--$3.55$, $P(j_A>10)\approx0.065$, $P(j_A>20)\approx0.019$, $P(j_A>40)\approx0.003$, $P(j_A>60)\approx6\cdot10^{-4}$ for every $b$ (largest value seen: $199$). This is the expected behaviour: the number of steps to the first descent is a property of the halving sequence, and the halving sequence of a random $n$ does not see its size.
+
+\paragraph{A random model.} By Theorem~\ref{thm:nodelay} $j_A=j_T$ for $j_T\le79\,334$, so $j_A$ is the first $j$ with $V_j>jL$. Suppose the halving counts $v_i$ were independent with $P(v=k)=2^{-k}$ (Proposition~\ref{prop:vdist}); then $P(j_T>j)$ is the probability that $V_i\le\lfloor iL\rfloor$ for all $i\le j$, computed exactly by dynamic programming (\texttt{jT\_model.py}). It gives $0.0193,\,0.0030,\,6.2\cdot10^{-4},\,3.5\cdot10^{-5}$ for $j=20,40,60,100$, in agreement with the samples. If the largest $j_T$ among the $2^{b-1}$ numbers of $b$ bits is taken to be the largest $j$ with $2^{b-1}P(j_T>j)\ge1$ (a first-moment heuristic), the model gives
+\[
+b=12,16,20,24,26,28,30,32,34:\quad 62,\ 101,\ 144,\ 187,\ 209,\ 232,\ 255,\ 278,\ 301,
+\]
+against the observed maxima $50,85,115,181,237,249,225,282,345$ of Section~\ref{sec:firstdescent} (the observed value lies between $0.8$ and $1.2$ times the model for $b\ge24$). For larger $b$ the model gives $372,\,491,\,659,\,1099,\,1445,\,3038$ for $b=40,50,64,100,128,256$, that is, $9.3\,b$ rising slowly to $11.9\,b$. The tail of $P(j_T>j)$ is exponential, with rate tending to $\ln(1/\rho)\cdot(\text{odd steps per step of }T)\approx0.0346\cdot1.585\approx0.055$ per odd step ($\rho=\min_\theta\tfrac12(e^{\theta a}+e^{-\theta})\approx0.966$, $a=\log_2\tfrac32$), so the heuristic maximum is about $b\ln2/0.055\approx12.6\,b$ minus a logarithmic correction: \emph{linear in $b$, not quadratic}. The fit $j_A\approx0.3\,b^2$ of Section~\ref{sec:firstdescent} is therefore a local description of $12\le b\le34$.
+
+\paragraph{Structured numbers.} For $n=2^m-1$, $3\cdot2^m-1$ and $5\cdot2^m-1$ with $m$ up to $4000$ the value $j_A/b$ is $2.25$, $2.36$, $2.39$ at $b\approx1000$ (and at most $3.7$, $3.5$, $4.6$ for small $b$); for $2^m+1$, $2^m-3$ and $(10^m-1)/3$ one has $j_A=1$. These families are below the random-model maxima.
+
+\paragraph{Status.} These are samples and a heuristic model (independence of the $v_i$ is not proved for any individual orbit). They support the picture that $j_T(n)$ grows like a constant times $\log n$ at the extremes, which would be far inside the bound $n^{1/\mu}$ of Section~\ref{sec:baker}; they do not prove it. The model also shows why a proof is hard: the numbers with $j_T>j$ among those of $b$ bits are determined by residue classes modulo $2^{V_j}$ with $V_j\approx1.585\,j\gg b$ for the extremal $j$, so each class contains at most one number of this size.
+
+\subsection{Testing the independence of the halving counts (observed)}\label{sec:indep}
+The random model of Section~\ref{sec:largen} rests on one assumption: the halving counts $v_1,v_2,\dots$ along the orbit of an odd $n$ behave as independent variables with $P(v=k)=2^{-k}$. For the first $\approx\log_2n/L$ steps this is exact (parity vectors of length $k$ correspond one-to-one to the residues mod $2^k$, Section~\ref{sec:adic}); the assumption concerns the later steps, which depend on the high bits of $n$. Two tests.
+
+\paragraph{Exact counts to $2^{33}$.} The program \texttt{hist\_jA.c} counts, for all odd $n$ in $[2^{b-1},2^b)$, how many have $j_A>j$, and the model of Section~\ref{sec:largen} predicts $2^{b-2}P(j_T>j)$. Results (observed / model):
+\begin{center}\small\begin{tabular}{r|rr|rr|rr}
+$j$ & $b=28$ & & $b=31$ & & $b=33$ & \\\hline
+20 & 1\,292\,107 & 1\,292\,109 & 10\,336\,274 & 10\,336\,871 & 41\,347\,483 & 41\,347\,483\\
+60 & 41\,260 & 41\,288 & 330\,637 & 330\,302 & 1\,322\,072 & 1\,321\,206\\
+100 & 2\,291 & 2\,316 & 18\,146 & 18\,530 & 74\,105 & 74\,121\\
+150 & 95 & 86 & 694 & 689 & 2\,694 & 2\,755\\
+200 & 9 & 3.7 & 45 & 29 & 130 & 117
+\end{tabular}\end{center}
+For $j\le150$ the counts agree with the model to better than $2\%$, although the classes involved for $j\ge30$ contain at most one number of this size ($V_j>b$). At $j=200$ the observed counts are larger than the model's ($45$ against $29$ for $b=31$, about $3$ standard deviations for Poisson counts; $130$ against $117$ for $b=33$, about one). With such small counts we cannot say whether this is chance or a real excess in the far tail. Section~\ref{sec:fartail} extends the counts to $b=36$.
+
+\paragraph{Deep inside orbits.} Program \texttt{v\_indep.py}: for random odd $n$ of $256$ and $1024$ bits, the steps $170$--$290$ (resp.\ $650$--$770$), beyond the first block, give mean $v=2.0008,\,2.0002$, variance $2.005,\,1.990$, $P(v=1,2,3)=0.500,\,0.250,\,0.125$ and lag-$1,2,3$ correlations below $0.005$ in absolute value (model: mean $2$, variance $2$, correlations $0$). For $64$-bit numbers, steps $60$--$180$ reach the end of the orbit (small values near $1$) and show deviations (lag-$2$ correlation $-0.05$, $P(v=4)=0.071$ against $0.0625$), as expected for small numbers.
+
+\paragraph{Status.} The assumption holds in these tests to the precision stated, which supports the model; it is not a proof of independence for any individual orbit, and the model predicts only typical behaviour: a single $n$ with a very long $j_T$ is exactly the case the model cannot exclude.
+
+\subsection{The far tail to $2^{36}$: clumps of orbits with a common trunk (observed)}\label{sec:fartail}
+Programs \texttt{hist\_jA.c}, \texttt{hist\_fine.c}, \texttt{list\_big.c}: exact counts of $j_A>j$ for all odd $n$ with $b=34,35,36$ bits (about $2.6\cdot10^{10}$ numbers), against the model of Section~\ref{sec:largen}.
+\begin{itemize}
+\item For $100\le j\le175$ the pooled counts agree with the model to $0.5\%$ (ratio $1.003$ at $j=150$, $1.004$ at $j=175$).
+\item For $j>200$ the pooled count is $1837$ against $1640.5$ (ratio $1.12$; Poisson $z=4.9$); in the exact bins $197\le j_A\le228$ the ratios are mostly $1.1$--$1.3$, and below $0.9$ for $191\le j_A\le193$; for $j>225$ the ratio is again $1.006$.
+\item For $b=35$ there are $10$ numbers with $j_A>300$ against $1.1$ expected, while $b=34$ has $2$ and $b=36$ has none.
+\end{itemize}
+\emph{Why the counts at the far tail are clumped.} The $16$ odd numbers with $b=35$ and $j_A>270$ (the largest: $18\,352\,590\,683$ with $j_A=341$, $21\,751\,218\,587$ with $344$) are not independent samples. Their orbits merge: $9$ of them share the same trunk of $306$--$307$ values (merging after at most $42$ steps), $4$ share a trunk of $273$--$279$ values, and two more share a third. So a long first descent belongs to a \emph{trajectory} that stays high for several hundred steps, and every number whose orbit enters that trajectory early inherits it. The model counts numbers as if the halving sequences of different $n$ were independent; this is false between different $n$ (orbits merge), although each orbit separately passes the tests of Section~\ref{sec:indep}. The consequence is that the counts in the far tail are overdispersed (they come in clumps), so the $z$ values above overstate the evidence; they do not by themselves show that the mean is wrong. Whether the $12\%$ excess for $j\in[197,228]$ is a real effect of the mean or a clump fluctuation is open here.
+
+\paragraph{Status.} Observation. For the question of this paper it is the clumping, not the mean, that matters: the numbers with a long $j_T$ are those whose orbit joins one of a few long high trajectories, which suggests studying these trunks (for instance the trunk of $18\,352\,590\,683$, with $306$--$307$ common values) rather than individual numbers.
+
+\subsection{The three trunks: high plateaus that many numbers enter (observed)}\label{sec:trunks}
+Program \texttt{trunks.py}. Take the $16$ odd numbers with $35$ bits and $j_A>270$ (Section~\ref{sec:fartail}). Following their orbits and keeping only the values $\ge2^{24}$, they fall into three groups, each with a common \emph{trunk}: the orbit of one number $m$ that every member reaches after $15$ to $39$ steps. Write $G_j=jL-V_j$ for the fuel along the trunk from $m$ (positive: the value is above $m$ in size, up to the factor $2^{G_j}$).
+\begin{center}\small\begin{tabular}{r|rrrr}
+trunk start $m$ & members & odd steps $m\to1$ & maximum $\log_2$ along it & $j_A(m)$\\\hline
+$64\,509\,930\,343$ ($36$ bits) & $10$ & $405$ & $48.30$ (step $187$) & $255$\\
+$40\,094\,709\,095$ ($36$ bits) & $4$ & $348$ & $52.80$ (step $148$) & $268$\\
+$511\,161\,482\,081$ ($39$ bits) & $2$ & $364$ & $49.40$ (step $259$) & $1$
+\end{tabular}\end{center}
+The first trunk starts at $2^{35.9}$, rises to $2^{48.3}$ and stays between $2^{36}$ and $2^{45}$ for about $300$ odd steps; its fuel is $G_j=7.5,\ 9.0,\ 1.5$ at $j=100,200,300$ and its maximum is $12.39$ bits (step $187$), so for about $300$ steps $V_j$ stays within $12$ bits of the line $V_j=jL$ on the side where the value is above its starting size (it never drops far below it). A $35$-bit number that enters this trunk early has $j_A\approx306$--$344$: its own descent has to wait until the trunk falls below it.
+
+\emph{What the trunks look like.} They do \emph{not} follow the ideal sequence $v^*_j=\lfloor jL\rfloor-\lfloor(j-1)L\rfloor\in\{1,2\}$ (the orbit that would stay exactly on $V_j\approx jL$): only $41\%$, $39\%$ and $39\%$ of the halving counts of the three trunks equal $v^*_j$, and values $v=3,4,5,6$ occur. The fuel is kept near zero by compensations (a $v=3$ or $6$ after a run of $v=1$). The exact relation $2^{V_j}m_j=3^jm+C_j$ holds as for every orbit, and nothing simpler (no closed form for the pattern) was found.
+
+\paragraph{Reading.} A long first descent at size $2^b$ is not a property of the number alone but of a long high trajectory that stays above $2^b$ for hundreds of steps; many numbers of size $2^b$ enter it and inherit its length. This explains the clumps of Section~\ref{sec:fartail} and suggests that the extremal values of $j_T$ at each size are governed by a small number of plateaus, whose own length is again of the order $b$ to $12b$ (Section~\ref{sec:largen}). Observation on three trunks; no theorem.
+
+\section{Conclusion}\label{sec:conclusion}
+We proved that the bridges $N_k=(4^k-1)/3$ are exactly the odd entry points of trajectories into the backbone, formalised this and a conditional reduction in Lean, and
+documented the dominance of the bridge $5$ ($93.8\%$ up to $10^8$) together with the fact that analogous concentration occurs for the generalised maps $3n+d$ without a universal value. The decimal
+digit hierarchy is exact and sees $L$ steps at level $L$; the odd-to-odd map has an exact closed form, with $v$ distributed with density $2^{-v}$ and mean $2$; the Markov model reproduces the
+$3/4$ heuristic. The index $K$ puts the map in one line (Proposition~\ref{prop:oneline}), the decimal cylinder and the loop $5\to6\to3\to0\to5$ describe the digits of the passage through the bridge $5$, and the ten principles of the framework are proved in the
+restated form of Section~\ref{sec:principles} or reduce to Hypothesis~H. The remaining open question is the Collatz conjecture itself: why every trajectory eventually reaches a bridge, equivalently why $\sum v_i$ exceeds $\log_23$ times the number of blocks along every trajectory.
+
+\section*{Acknowledgement}
+Claude (Anthropic) was used for the computations, the checking of the statements, and the preparation of the text and of the Lean file. The responsibility for the content rests with us.
+
+\appendix
+\section{Reproducibility: programs and Lean file}\label{sec:repro}
+\begin{sloppypar}
+The Zenodo record of version~1 of this paper (DOI \href{https://doi.org/10.5281/zenodo.23605770}{10.5281/zenodo.23605770}) contains the first Lean file \texttt{MSJS\_Collatz\_Merged.lean} (with a variant \texttt{MSJS\_Collatz\_Merged\_check.lean} that adds \texttt{\#print axioms}) and the Python
+programs (Python~3.10 or later, no external packages) used for the computations: \texttt{odd\_to\_odd\_v.py} (block tables), \texttt{digit\_run\_test.py} (digit runs),
+\texttt{V\_test.py} (candidate descent function), \texttt{mn1\_family.py}, \texttt{families\_all.py} (families $mn+1$ and $3n+d$), \texttt{d\_scan.py}, \texttt{d\_classes.py} (scan of the constant $d$,
+invariant classes), \texttt{entry\_d.py} (entry nodes), \texttt{collatz\_hierarchy.py}, \texttt{c\_c\_phase.py}, \texttt{stopping\_classes.py} (unresolved residue classes), \texttt{msjs\_checks.py} (the examples, the index $K$, the return-to-digit counts, the pattern graph and its spectrum, and the preimage experiment of version~2). The file was compiled with Lean~4 toolchain \texttt{leanprover/lean4:v4.34.1} and Mathlib tag \texttt{v4.34.1} (revision \texttt{d13f23b723b8a846827a245b89c10fc7d3f11612}). The same files are also available at \url{https://github.com/mahmoud-soubeh/collatz-bridges}.
+\end{sloppypar}
+
+
+\subsection*{A.2\quad Second Lean file: laws, finite checks, sieves, macro-jumps and a conditional reduction }
+The file \texttt{MSJS\_Grand\_Unified\_Formalization} (thirteen parts, namespace \texttt{MSJS\_Grand\_Unified\_Formalization}, no \texttt{sorry}; the proofs use only Lean core tactics) formalises the following.
+\begin{enumerate}
+\item The linear delta law $F_3(k)-F_1(k)=k+1$ and $F_2(k)/2=F_3(k)$.
+\item The decimal scale laws for the odd and the even step.
+\item Finite checks: every $0<n\le64$ reaches $1$; every $64\le n<2048$ has an iterate below $n$ (computations by \texttt{decide}).
+\item Affine encoding of $t$ steps (\texttt{affine\_sound}); the mod-$256$ sieve (exactly $19$ critical classes, so $237/256=92.58\%$ covered) and the mod-$512$ sieve ($38$ critical classes, again $92.58\%$, since each critical class modulo $256$ lifts to two), with descent for $n\ge1024$, resp.\ $n\ge2048$ in the covered classes.
+\item For $k\ge1$, $m\ge1$: $k$ rising steps from $2^km-1$ give exactly $3^km-1$, which is even for odd $m$; every odd $n\ge3$ is $2^ku-1$ with $u$ odd and is even after $k$ steps.
+\item Macro-jumps: conservation law $2^{k+j}w=3^k(2^ku)-2^k$, a descent inequality under stated hypotheses, and for a chain of $R$ macro-jumps the conservation law $2^Sn_R=3^Kn_0+C$.
+\item No non-trivial cycle consisting of a single macro-jump with $k\le12$, $j\le12$ (a finite check; it is not a general exclusion of cycles, which is known for much larger ranges by other methods).
+\item Part~13 (elementary facts about the backbone $2^m$): $2^m$ reaches $1$ in exactly $m$ steps; the units digit of $3\cdot2^m+1$ runs through $7,3,5,9$ with period $4$ for $m\ge1$; if $n\equiv5\pmod{10}$ then $3n+1$ ends in $6$; and $5\to8\to4\to2\to1$ in four steps.
+\end{enumerate}
+\paragraph{Independent checking.} In Comparator Live (environment ``Latest Mathlib with Lean v4.37.0'') the solution was validated against the locally trusted challenge for $34$ statements (challenge build: $34$ expected \texttt{sorry} warnings; solution build: none); six checkers accepted it: nanoda, lean4lean ($2011$ declarations), con-ron and con-leche ($2014$ declarations each), Lean paranoid and Lean default. The SHA-256 of the challenge shown by the service is \texttt{2b8363279d5fa11395bb35074eb166d9abf6654c0b7a1182bfc3476444fcde1d}. (An earlier run on parts~1--12, with $29$ statements, gave the digest \texttt{86621f9ba0f1b88fa043d34be2005ecd1884613a8c3491b2633a6a30a0210ed3} and $1987/1990/1990$ declarations; parts~1--12 are unchanged in the final file.) The list of axioms printed by \texttt{\#print axioms} is not part of that output and we do not claim one here. This verifies that the proofs establish the stated formal statements; it does not verify that the statements are the intended mathematics, which the reader can judge from the statements above. The file, the checker log and the screenshots are in the repository \url{https://github.com/mahmoud-soubeh/MSJS-Collatz-Lean4-Verification} and in the Zenodo record of version~2.1 \cite{thisrec}.
+
+\paragraph{What this does not prove.} Four of the statements are \emph{conditional}: the level propagation, its macro-chain version, the passage from shells to all levels, and the final theorem (named \texttt{msjs\_grand\_unification\_theorem} in the file; ``conditional reduction'' would describe it better). Its hypothesis, that every $n\ge2048$ in a critical class modulo $512$ is joined by a chain of macro-jumps to a smaller number, is by the conservation law equivalent to the descent of $n$ itself, that is, to the unproved part of the conjecture. The critical classes do not disappear at higher levels: the same test leaves $19, 38, 64, 226, 734, 2114, 7495$ classes for $k=8,9,10,12,14,16,18$ (growth about $1.8$ times per level, slowly decreasing fraction), and the classes $\equiv-1\pmod{2^k}$ are always critical (they follow the $2$-adic cycle $-1$ of Section~\ref{sec:adic}; for $n=2^m-1$ the first descent takes between $43$ and $73$ shortcut steps for $m=11,12,13,16,20,27$). So the sieves are Terras-type results and the Lean formalization does not close the problem. The Collatz conjecture remains unproved.
+
+\section{Appendix B: figures from the earlier MSJS records, with comments}\label{sec:figs}
+The figures below were produced for earlier MSJS records. We keep those that show a computed fact and add a comment saying what the figure shows and what it does not. Figures that illustrated analogies (a cylinder with corridors, a symmetry about $0.5$) are not reproduced, since the analogy with the zeta function remains conjectural (Section~\ref{sec:conj}).
+
+\begin{figure}[h]\centering\includegraphics[width=0.95\textwidth]{figs/ones27.png}
+\caption{Units digit of each term of the orbit of $27$ (steps $0$ to $111$; one coloured segment per transition).}\end{figure}
+\emph{Comment.} The digits $8,9,8,9,\dots$ at steps $55$--$67$ are the terms $638,319,958,479,1438,719,\dots,7288$: six consecutive odd steps of the form $n\mapsto(3n+1)/2$ (the odd terms $319,479,719,1079,1619,2429$ all end in several $1$'s in binary, $319+1=2^6\cdot5$), the rising run of Section~\ref{sec:binary}. The digit $1$ occurs at steps $2,5,9,13,16,19,46,70,74,92,111$. The figure displays the trajectory; it proves nothing about other numbers.
+
+\begin{figure}[h]\centering\includegraphics[width=0.5\textwidth]{figs/circle27.png}
+\caption{The same units-digit walk of $27$ drawn on a circle of the ten digits.}\end{figure}
+\emph{Comment.} Each arrow is a transition between consecutive units digits. Many different numbers share the same digit transition, so the picture shows the digit pattern and not the size of the numbers.
+
+\begin{figure}[h]\centering\includegraphics[width=0.8\textwidth]{figs/digitgraph.png}
+\caption{Directed graph of observed units-digit transitions.}\end{figure}
+\emph{Comment.} The arrows are the digit-to-digit transitions that occur along trajectories. The exact rules and their frequencies are in Section~\ref{sec:digits} and Section~\ref{sec:markov}.
+
+\begin{figure}[h]\centering\includegraphics[width=0.8\textwidth]{figs/backbone.png}
+\caption{Digits of the backbone read downwards: $6\to8\to4\to2\to1$, with $2\to6$.}\end{figure}
+\emph{Comment.} This is the digit pattern of the powers of two ($16\to8\to4\to2\to1$, and $32\to16$ gives $2\to6$). A trajectory that reaches the backbone follows this pattern, but the converse does not hold: a digit pattern alone does not decide whether the number reaches $1$ (see the mirror map in Section~\ref{sec:notproved}).
+
+\begin{figure}[h]\centering\includegraphics[width=0.85\textwidth]{figs/tree.png}
+\caption{Backward search trees of $31$ and $137$ to depth $6$.}\end{figure}
+\emph{Comment.} We verified the counts: the numbers of nodes at depths $0,\dots,6$ are $1,1,1,2,2,4,4$ for $31$ and $1,1,2,2,3,4,6$ for $137$. Every node $n$ has the predecessor $2n$, and also $(n-1)/3$ when $n\equiv4\pmod 6$. The figure's title ``$2^d$ branching'' is therefore only an upper bound; the measured growth is in Section~\ref{sec:tree}.
+
+\begin{figure}[h]\centering\includegraphics[width=0.85\textwidth]{figs/fuel.png}
+\caption{Fuel $M=\lfloor N/100\rfloor$ and the accumulated ratio $D/R$ for $N_0=837\,799$.}\end{figure}
+\emph{Comment.} We verified: $837\,799$ reaches $1$ in $524$ steps ($R=195$ odd steps, $D=329$ halvings, $D/R=1.687>\log_23=1.585$), with maximum $2\,974\,984\,576$. The inequality $D/R>\log_23$ at the end of a trajectory is an accounting identity (Section~\ref{sec:fuel}), not a proof that the ratio reaches the threshold for every $n$; we do not use the name ``contraction inequality'' for it.
+
+\begin{figure}[h]\centering\includegraphics[width=0.5\textwidth]{figs/symbolic.png}
+\caption{The symbolic model of the units digit.}\end{figure}
+\emph{Comment.} For an odd $n$ the next units digit is $3d+1 \bmod 10$ ($1\to4,3\to0,5\to6,7\to2,9\to8$). For an even $n$ the units digit of $n/2$ is $x_1/2$ plus $5$ when the tens digit is odd. These are exactly the rules of Section~\ref{sec:digits}.
+
+\begin{thebibliography}{99}
+\bibitem{barina} D.~Barina, Improved verification limit for the convergence of the Collatz conjecture, \emph{The Journal of Supercomputing} \textbf{81} (2025), article 810.
+DOI: 10.1007/s11227-025-07337-0.
+\bibitem{lagarias85} J.~C.~Lagarias, The $3x+1$ problem and its generalizations, \emph{The American Mathematical Monthly} \textbf{92} (1985), 3--23.
+\bibitem{lagarias10} J.~C.~Lagarias (ed.), \emph{The Ultimate Challenge: The $3x+1$ Problem}, American Mathematical Society, Providence, RI, 2010, 344 pp.
+\bibitem{tao} T.~Tao, Almost all orbits of the Collatz map attain almost bounded values, \emph{Forum of Mathematics, Pi} \textbf{10} (2022), e12, 56 pp.
+DOI: 10.1017/fmp.2022.8.
+\bibitem{terras} R.~Terras, A stopping time problem on the positive integers, \emph{Acta Arithmetica} \textbf{30} (1976), no.~3, 241--252.
+\bibitem{sdw} J.~Simons and B.~de~Weger, Theoretical and computational bounds for $m$-cycles of the $3n+1$ problem, \emph{Acta Arithmetica} \textbf{117} (2005), no.~1, 51--70.
+DOI: 10.4064/aa117-1-3.
+\bibitem{lean4} L.~de~Moura and S.~Ullrich, The Lean 4 theorem prover and programming language, in: \emph{Automated Deduction -- CADE 28}, Lecture Notes in Computer Science \textbf{12699},
+Springer, Cham, 2021. DOI: 10.1007/978-3-030-79876-5\_37.
+\bibitem{mathlib} The mathlib Community, The Lean mathematical library, in: \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)}, 2020, 367--381, DOI 10.1145/3372885.3373824.
+DOI: 10.1145/3372885.3373824.
+\bibitem{prev} M.~S.~J.~Sobeh (Suobeh), \emph{The MSJS Finite-State Framework for Resolving the Collatz Conjecture: Master Reference Compendium \& Grand Unified Mathematical Theory},
+Zenodo, 15 September 2026 (version v69), DOI \href{https://doi.org/10.5281/zenodo.22776311}{10.5281/zenodo.22776311}. The present paper supersedes the claims of that compendium: statements there that are not proved here (a complete proof of the conjecture, a reduction to an
+NP-hard problem, a relation to the Riemann zeta function) are not claimed.
+\bibitem{self} M.~S.~J.~Sobeh (Suobeh), \emph{Bridge Structure of Collatz Trajectories: Entry Numbers, the $K$-Index, Decimal Digit Patterns, and What Finite Residue Information Cannot Prove}, Zenodo, 2026.
+DOI \href{https://doi.org/10.5281/zenodo.23605770}{10.5281/zenodo.23605770}.
+\bibitem{kl} I.~Krasikov and J.~C.~Lagarias, Bounds for the $3x+1$ problem using difference inequalities, \emph{Acta Arithmetica} \textbf{109} (2003), no.~3, 237--258.
+\bibitem{wangwu} Q.~Wu and L.~Wang, On the irrationality measure of $\log 3$, \emph{Journal of Number Theory} \textbf{142} (2014), 264--273.
+\bibitem{hercher} C.~Hercher, There are no Collatz $m$-cycles with $m\le91$, \emph{Journal of Integer Sequences} \textbf{26} (2023), Article 23.3.5, arXiv:2201.00406 (a corrigendum to the proof of Theorem~21, dated 14 June 2026, is posted on the journal page; it restores the inequality used and does not change the stated result).
+\bibitem{bl} D.~J.~Bernstein and J.~C.~Lagarias, The $3x+1$ conjugacy map, \emph{Canadian Journal of Mathematics} \textbf{48} (1996), no.~6, 1154--1169, DOI 10.4153/CJM-1996-060-x.
+\bibitem{thisrec} M.~S.~J. Sobeh (Suobeh), \emph{Bridge Structure of Collatz Trajectories, version 2.1, with a 13-part Lean 4 formalization and measurements} (this paper, the Lean file with the Comparator Live log, and the scripts), Zenodo, December 2026, DOI: 10.5281/zenodo.25321687; repository: \url{https://github.com/mahmoud-soubeh/MSJS-Collatz-Lean4-Verification}.
+\end{thebibliography}
+
+\end{document}

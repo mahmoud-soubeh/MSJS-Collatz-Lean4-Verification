@@ -1,0 +1,60 @@
+Comparator's output:
+Challenge build standard output:
+⚠ [3/5] Replayed Challenge
+warning: Challenge.lean:67:8: declaration uses `sorry`
+warning: Challenge.lean:68:8: declaration uses `sorry`
+warning: Challenge.lean:69:8: declaration uses `sorry`
+warning: Challenge.lean:71:8: declaration uses `sorry`
+warning: Challenge.lean:75:8: declaration uses `sorry`
+warning: Challenge.lean:77:8: declaration uses `sorry`
+warning: Challenge.lean:83:8: declaration uses `sorry`
+warning: Challenge.lean:85:8: declaration uses `sorry`
+warning: Challenge.lean:87:8: declaration uses `sorry`
+warning: Challenge.lean:92:8: declaration uses `sorry`
+warning: Challenge.lean:94:8: declaration uses `sorry`
+warning: Challenge.lean:99:8: declaration uses `sorry`
+warning: Challenge.lean:101:8: declaration uses `sorry`
+warning: Challenge.lean:103:8: declaration uses `sorry`
+warning: Challenge.lean:105:8: declaration uses `sorry`
+warning: Challenge.lean:109:8: declaration uses `sorry`
+warning: Challenge.lean:112:8: declaration uses `sorry`
+warning: Challenge.lean:115:8: declaration uses `sorry`
+warning: Challenge.lean:120:8: declaration uses `sorry`
+warning: Challenge.lean:125:8: declaration uses `sorry`
+warning: Challenge.lean:127:8: declaration uses `sorry`
+warning: Challenge.lean:130:8: declaration uses `sorry`
+warning: Challenge.lean:132:8: declaration uses `sorry`
+warning: Challenge.lean:135:8: declaration uses `sorry`
+warning: Challenge.lean:138:8: declaration uses `sorry`
+warning: Challenge.lean:142:8: declaration uses `sorry`
+warning: Challenge.lean:145:8: declaration uses `sorry`
+warning: Challenge.lean:147:8: declaration uses `sorry`
+warning: Challenge.lean:151:8: declaration uses `sorry`
+warning: Challenge.lean:156:8: declaration uses `sorry`
+warning: Challenge.lean:158:8: declaration uses `sorry`
+warning: Challenge.lean:160:8: declaration uses `sorry`
+warning: Challenge.lean:165:8: declaration uses `sorry`
+warning: Challenge.lean:167:8: declaration uses `sorry`
+Build completed successfully (5 jobs).
+Solution build standard output:
+Build completed successfully (5 jobs).
+nanoda returned 👍 success
+lean4lean returned 👍 success
+checked 2011 declarations
+con-ron returned 👍 success
+con-ron: accepted 2014 declarations (--verified)
+con-leche returned 👍 success
+Standard Output
+con-leche: accepted 2014 declarations (--verified)
+Standard Error
+con-leche: stats: phases: parse 0.0s (index 0.0s), check 0.6s
+con-leche: stats: check pool: 0.626s wall, 12 workers, 2015 records, busy 4.826s (64.1%); tail 0.316s after the last start, 12 busy then, 1.123s worker-time in it (29.6%)
+con-leche: stats: peak RSS 0.18 GiB
+Lean paranoid returned 👍 success
+Lean default returned 👍 success
+(Comparator JSON output format 0.1.0)
+
+
+
+
+

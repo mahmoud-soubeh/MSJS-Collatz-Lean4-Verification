@@ -1,0 +1,22 @@
+# Appendix: Machine-checked formalization of the 13-part MSJS framework in Lean 4
+
+## A.1 Environment and independent check
+The 13 parts were formalized in Lean 4 (`v4.37.0`, Comparator Live environment "Latest Mathlib with Lean v4.37.0"); the proofs use Lean core only and contain no `sorry`. Comparator Live reported that the solution matches the challenge, and six checkers accepted it: nanoda, lean4lean (2,011 declarations), con-ron (2,014), con-leche (2,014), Lean paranoid and Lean default. Challenge SHA-256: `2b8363279d5fa11395bb35074eb166d9abf6654c0b7a1182bfc3476444fcde1d`. Archive: DOI `10.5281/zenodo.25321687`.
+
+This verifies that the proofs establish the stated formal statements. It does not verify that the statements are the intended mathematics, and it does not make conditional statements unconditional. The axioms used are listed by `#print axioms` (not claimed here until printed).
+
+## A.2 Scope
+The formalization contains: the linear delta law and the decimal scale laws; finite checks (all `0 < n <= 64` reach 1; all `64 <= n < 2048` have an iterate below `n`); affine sieves (19 critical classes mod 256, 38 mod 512; 92.58% of the classes descend); the structure of ascent waves `2^k u - 1`; macro-jump conservation laws; the absence of non-trivial single macro-cycles for `k, j <= 12`; and the binary backbone (part 13).
+
+## A.3 Parts
+1. **Parts 1-2** (`msjs_delta_law`, `msjs_f2_compression`, `msjs_odd_scale_invariance`, `msjs_even_scale_invariance`): `F3(k) - F1(k) = k + 1`, `F2(k)/2 = F3(k)`, and the decimal scale laws with the `+5*10^(n-1)` offset, `n >= 1`.
+2. **Part 3** (`level6_complete_collapse`, `msjs_level_propagation`): all `0 < n <= 64` reach 1. Level propagation is **conditional**: if all `n < 2^L` reach 1 and every `n` in `[2^L, 2^(L+1))` has an iterate below `n`, then all `n < 2^(L+1)` reach 1.
+3. **Parts 4-5** (`affine_sound`, `sieve_mod256_coverage_92_percent`, `sieve_mod512_high_coverage`, `msjs_sieve_implies_descent`, `msjs_sieve_mod512_implies_descent`): soundness of the affine encoding; 237/256 classes mod 256 (92.58%) descend within 8 steps for `n >= 1024`; 474/512 classes mod 512 (also 92.58%) within 9 steps for `n >= 2048`.
+4. **Parts 6-7** (`msjs_mersenne_chain_step`, `msjs_mersenne_wave_exact`, `msjs_mersenne_forced_even_exit`, `msjs_mersenne_even_fuel_merge`, `two_adic_decomp`, `msjs_maximal_trailing_ones`, `msjs_universal_odd_wave_exit`): `k` rising steps from `2^k m - 1` give `3^k m - 1`, even for odd `m`; every odd `n >= 3` is `2^k u - 1` with `u` odd and is even after `k` steps. This describes the ascent; it is not a descent result.
+5. **Parts 8-9** (`collatz_even_div_pow2`, `msjs_full_macro_jump`, `msjs_macro_jump_conservation`, `msjs_macro_jump_descent`, `macro_jump_chain_reaches`, `msjs_macro_chain_level_collapse`): the macro-jump `(k + j)`, the identity `2^(k+j) w = 3^k (2^k u) - 2^k`, and descent under the stated hypotheses (`2^(k+j) > 3^k`, `2^k u >= 2^(k+j+1)`). The chain-level collapse is conditional.
+6. **Part 10** (`msjs_f_sequence_cycle_iff_k_zero`, `msjs_macro_cycle_equation`, `no_nontrivial_cycle_up_to_12`, `msjs_unique_trivial_macro_cycle`): `F1, F2, F3` cycle only at `k = 0`; `2^j - 1 = (2^(k+j) - 3^k) u` for a one-jump cycle; no non-trivial one-jump cycle for `k, j <= 12` (finite check).
+7. **Parts 11-12** (`msjs_multi_jump_conservation`, `msjs_multi_jump_general_descent`, `msjs_mid_shells_verified_collapse`, `msjs_all_levels_collapse`, `msjs_grand_unification_theorem`): `2^S n_R = 3^K n_0 + C` for `R` jumps; all `64 <= n < 2048` have an iterate below `n`; and a **conditional** reduction: if every `n >= 2048` in a critical class mod 512 is joined by a macro-jump chain to a smaller number, every positive integer reaches 1. By the conservation law the hypothesis is equivalent to the descent of `n`, that is, to the open part of the conjecture.
+8. **Part 13** (`msjs_backbone_collapse`, `msjs_backbone_mod10_period4`, `msjs_backbone_output_four_cycle`, `msjs_units_five_to_six`, `msjs_bridge_five_collapse`): `2^m` reaches 1 in `m` steps; the units digit of `3*2^m + 1` cycles `7, 3, 5, 9`; the units digit 5 gives 6 under `3n + 1`; Bridge-5 reaches 1 in four steps (`5 -> 8 -> 4 -> 2 -> 1`).
+
+## A.4 What is not proved
+The Collatz conjecture is not proved. The critical classes of the sieves do not vanish at higher levels (19, 38, 64, 226, 734, 2114, 7495 for `k = 8, 9, 10, 12, 14, 16, 18`), and the classes `-1 mod 2^k` are always critical.
